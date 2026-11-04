@@ -1,0 +1,153 @@
+---
+import { Image, getImage } from "astro:assets";
+import { designPieces } from "../data/design";
+
+const imageModules = import.meta.glob<{ default: ImageMetadata }>(
+  "/src/assets/design/*.{webp,png,jpg,jpeg}",
+  { eager: true }
+);
+
+const gallery = await Promise.all(
+  designPieces.map(async (piece) => {
+    const mod = imageModules[`/src/assets/design/${piece.file}`];
+    if (!mod) throw new Error(`Missing design asset for ${piece.slug}: ${piece.file}`);
+    const full = await getImage({ src: mod.default, width: 1400, format: "webp" });
+    return { ...piece, image: mod.default, fullSrc: full.src };
+  })
+);
+
+const lightboxData = gallery.map(({ title, client, type, description, fullSrc }) => ({
+  title,
+  client,
+  type,
+  description,
+  src: fullSrc,
+}));
+---
+
+<section id="design" class="relative px-6 py-16 border-t border-white/5">
+  <div class="mx-auto max-w-6xl">
+    <p class="font-display text-sm tracking-[0.3em] uppercase text-cyan-glow mb-4">Design</p>
+    <h2 class="font-display text-3xl sm:text-4xl font-semibold tracking-tight mb-3">
+      Brand and promotional design
+    </h2>
+    <p class="text-ink-200 max-w-2xl mb-10">
+      Client flyer and social campaign work, built end-to-end from layout to brand palette
+      for stores I've designed and developed for.
+    </p>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {gallery.map((piece, i) => (
+        <button
+          type="button"
+          class="design-thumb block w-full rounded-xl overflow-hidden border border-white/10 group relative"
+          data-index={i}
+          data-reveal
+          style={`--reveal-delay: ${i * 90}ms`}
+        >
+          <Image
+            src={piece.image}
+            alt={piece.title}
+            widths={[320, 480, 640]}
+            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+            format="webp"
+            loading="lazy"
+            decoding="async"
+            class="w-full h-auto aspect-[4/5] object-cover group-hover:scale-105 transition-transform duration-300"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-ink-950/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
+            <div class="text-left">
+              <p class="font-display font-semibold text-white text-sm">{piece.title}</p>
+              <p class="text-xs text-ink-400">{piece.client} &middot; {piece.type}</p>
+            </div>
+          </div>
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div
+    id="design-lightbox"
+    class="hidden fixed inset-0 z-[60] bg-ink-950/95 backdrop-blur-sm items-center justify-center p-6"
+  >
+    <button id="design-lightbox-close" aria-label="Close" class="absolute top-6 right-6 w-10 h-10 rounded-full border border-white/15 text-white flex items-center justify-center hover:bg-white/10">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+    <button id="design-lightbox-prev" aria-label="Previous" class="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full border border-white/15 text-white flex items-center justify-center hover:bg-white/10">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+      </svg>
+    </button>
+    <button id="design-lightbox-next" aria-label="Next" class="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full border border-white/15 text-white flex items-center justify-center hover:bg-white/10">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+      </svg>
+    </button>
+
+    <div class="max-w-3xl max-h-[85vh] flex flex-col items-center gap-4">
+      <img id="design-lightbox-img" src="" alt="" class="max-h-[65vh] w-auto rounded-lg border border-white/10" />
+      <div class="text-center">
+        <p id="design-lightbox-title" class="font-display font-semibold text-white"></p>
+        <p id="design-lightbox-meta" class="text-sm text-cyan-glow"></p>
+        <p id="design-lightbox-desc" class="text-sm text-ink-400 mt-1 max-w-lg"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script define:vars={{ lightboxData }}>
+  const thumbs = document.querySelectorAll(".design-thumb");
+  const lightbox = document.getElementById("design-lightbox");
+  const img = document.getElementById("design-lightbox-img");
+  const titleEl = document.getElementById("design-lightbox-title");
+  const metaEl = document.getElementById("design-lightbox-meta");
+  const descEl = document.getElementById("design-lightbox-desc");
+  const closeBtn = document.getElementById("design-lightbox-close");
+  const prevBtn = document.getElementById("design-lightbox-prev");
+  const nextBtn = document.getElementById("design-lightbox-next");
+
+  let current = 0;
+
+  function open(index) {
+    current = index;
+    const piece = lightboxData[current];
+    img.src = piece.src;
+    img.alt = piece.title;
+    titleEl.textContent = piece.title;
+    metaEl.textContent = `${piece.client} · ${piece.type}`;
+    descEl.textContent = piece.description;
+    lightbox.classList.remove("hidden");
+    lightbox.classList.add("flex");
+    document.body.style.overflow = "hidden";
+  }
+
+  function close() {
+    lightbox.classList.add("hidden");
+    lightbox.classList.remove("flex");
+    document.body.style.overflow = "";
+  }
+
+  function step(delta) {
+    open((current + delta + lightboxData.length) % lightboxData.length);
+  }
+
+  thumbs.forEach((thumb) => {
+    thumb.addEventListener("click", () => open(Number(thumb.dataset.index)));
+  });
+
+  closeBtn?.addEventListener("click", close);
+  prevBtn?.addEventListener("click", () => step(-1));
+  nextBtn?.addEventListener("click", () => step(1));
+  lightbox?.addEventListener("click", (e) => {
+    if (e.target === lightbox) close();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (lightbox?.classList.contains("hidden")) return;
+    if (e.key === "Escape") close();
+    if (e.key === "ArrowLeft") step(-1);
+    if (e.key === "ArrowRight") step(1);
+  });
+</script>
