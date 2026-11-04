@@ -1,0 +1,42 @@
+---
+---
+
+<button
+  id="theme-toggle"
+  transition:persist
+  type="button"
+  aria-label="Toggle light / dark theme"
+  class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/10 text-ink-200 hover:border-white/20 transition-colors shrink-0"
+>
+  <svg id="theme-icon-sun" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <circle cx="12" cy="12" r="4" />
+    <path stroke-linecap="round" d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+  </svg>
+  <svg id="theme-icon-moon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z" />
+  </svg>
+</button>
+
+<script>
+  function syncIcons() {
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    document.getElementById("theme-icon-sun")?.classList.toggle("hidden", !isLight);
+    document.getElementById("theme-icon-moon")?.classList.toggle("hidden", isLight);
+  }
+
+  if (!(window as any).__themeToggleAttached) {
+    (window as any).__themeToggleAttached = true;
+
+    document.getElementById("theme-toggle")?.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", next);
+      try {
+        localStorage.setItem("theme", next);
+      } catch (e) {}
+      syncIcons();
+    });
+  }
+
+  syncIcons();
+  document.addEventListener("astro:page-load", syncIcons);
+</script>

@@ -24,7 +24,7 @@ const filters: { key: Category | "all"; label: string }[] = [
           class:list={[
             "filter-btn px-4 py-2 rounded-full text-sm font-medium border transition-colors",
             f.key === "all"
-              ? "bg-white text-ink-950 border-white"
+              ? "bg-gradient-to-r from-violet-500 to-cyan-400 text-ink-950 border-transparent"
               : "border-white/15 text-ink-200 hover:bg-white/5",
           ]}
         >
@@ -133,10 +133,10 @@ const filters: { key: Category | "all"; label: string }[] = [
         const filter = btn.dataset.filter;
 
         buttons.forEach((b) => {
-          b.classList.remove("bg-white", "text-ink-950", "border-white");
+          b.classList.remove("bg-gradient-to-r", "from-violet-500", "to-cyan-400", "text-ink-950", "border-transparent");
           b.classList.add("border-white/15", "text-ink-200");
         });
-        btn.classList.add("bg-white", "text-ink-950", "border-white");
+        btn.classList.add("bg-gradient-to-r", "from-violet-500", "to-cyan-400", "text-ink-950", "border-transparent");
         btn.classList.remove("border-white/15", "text-ink-200");
 
         cards.forEach((card) => {

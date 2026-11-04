@@ -54,10 +54,13 @@ const lightboxData = gallery.map(({ title, medium, description, fullSrc }) => ({
             decoding="async"
             class="w-full h-auto group-hover:scale-105 transition-transform duration-300"
           />
+          {/* Literal colors, not the theme-aware ink-N / white tokens: this scrim sits
+              over a photo and is intentionally dark in both themes, so its text must
+              stay a fixed light color to keep reading against it. */}
           <div class="absolute inset-0 bg-gradient-to-t from-ink-950/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
             <div class="text-left">
-              <p class="font-display font-semibold text-white text-sm">{art.title}</p>
-              <p class="text-xs text-ink-400">{art.medium}</p>
+              <p class="font-display font-semibold text-[#f5f5fa] text-sm">{art.title}</p>
+              <p class="text-xs text-[#9a9ab0]">{art.medium}</p>
             </div>
           </div>
         </button>
@@ -67,7 +70,7 @@ const lightboxData = gallery.map(({ title, medium, description, fullSrc }) => ({
 
   <div
     id="lightbox"
-    class="hidden fixed inset-0 z-[60] bg-ink-950/95 backdrop-blur-sm items-center justify-center p-6"
+    class="hidden fixed inset-0 z-[60] bg-surface/95 backdrop-blur-sm items-center justify-center p-6"
   >
     <button id="lightbox-close" aria-label="Close" class="absolute top-6 right-6 w-10 h-10 rounded-full border border-white/15 text-white flex items-center justify-center hover:bg-white/10">
       <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

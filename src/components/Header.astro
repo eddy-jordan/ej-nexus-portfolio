@@ -1,5 +1,6 @@
 ---
 import CommandPalette from "./CommandPalette.astro";
+import ThemeToggle from "./ThemeToggle.astro";
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -14,7 +15,7 @@ const links = [
 ];
 ---
 
-<header class="fixed top-0 inset-x-0 z-50 border-b border-white/5 bg-ink-950/80 backdrop-blur-md">
+<header class="fixed top-0 inset-x-0 z-50 border-b border-white/5 bg-surface/80 backdrop-blur-md">
   <nav class="mx-auto max-w-6xl px-6 h-16 flex items-center justify-between">
     <a href={`${BASE}#top`} class="font-display font-semibold text-lg tracking-tight">
       ej<span class="gradient-text">_nexus</span>
@@ -29,6 +30,7 @@ const links = [
     </ul>
 
     <div class="flex items-center gap-3">
+      <ThemeToggle />
       <CommandPalette />
 
       <button

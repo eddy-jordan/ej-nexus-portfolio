@@ -50,6 +50,35 @@ const personSchema = {
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script is:inline>
+      // Runs synchronously before the stylesheet paints, so there's no flash of the
+      // wrong theme. Mirrors the fallback in global.css's @media (prefers-color-scheme)
+      // block for the instant before this executes / if JS is disabled.
+      (function () {
+        try {
+          var stored = localStorage.getItem("theme");
+          var theme =
+            stored === "light" || stored === "dark"
+              ? stored
+              : window.matchMedia("(prefers-color-scheme: light)").matches
+                ? "light"
+                : "dark";
+          document.documentElement.setAttribute("data-theme", theme);
+        } catch (e) {}
+      })();
+
+      // Astro's ClientRouter swaps in the newly-fetched page's <html> element wholesale,
+      // which has no data-theme (that attribute only exists because the script above ran
+      // against this document, and the fetched one was never loaded as its own page, so
+      // its copy of this same script never executed against it). Without this, every
+      // transition would silently drop back to an unthemed state. astro:before-swap is
+      // the documented hook for carrying state like this from the old document to the new
+      // one just before the swap happens.
+      document.addEventListener("astro:before-swap", (event) => {
+        var theme = document.documentElement.getAttribute("data-theme");
+        if (theme) event.newDocument.documentElement.setAttribute("data-theme", theme);
+      });
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
     <meta name="generator" content={Astro.generator} />
@@ -82,7 +111,7 @@ const personSchema = {
 
     <ClientRouter />
   </head>
-  <body class="bg-ink-950 text-ink-100 antialiased">
+  <body class="bg-surface text-ink-100 antialiased">
     <slot />
     <ScrollEffects />
   </body>

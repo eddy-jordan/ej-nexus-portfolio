@@ -23,32 +23,39 @@ There is no test suite or linter configured in this project.
 
 **Single-page site, component-per-section.** `src/pages/index.astro` assembles the entire
 homepage by importing and stacking section components from `src/components/` in order
-(Header, Hero, About, Skills, Projects, ArtGallery, Resume, Contact, Footer). Each section
-component owns its own `id` (e.g. `id="projects"`) that the nav bar scrolls to. There's a
-second real page, `src/pages/resume.astro`, which reuses `Header`/`Footer` and renders the
-full CV inline.
+(Header, Hero, About, Skills, Projects, DesignGallery, ArtGallery, Resume, Contact,
+Footer). Each section component owns its own `id` (e.g. `id="projects"`) that the nav bar
+scrolls to. There's a second real page, `src/pages/resume.astro`, which reuses
+`Header`/`Footer` and renders the full CV inline.
 
-**Content lives in `src/data/`, not hardcoded in components.** `projects.ts` and `art.ts`
-export typed arrays that `Projects.astro` and `ArtGallery.astro` map over. To add/edit a
-project or artwork, edit the data file — don't touch the component markup.
+**Content lives in `src/data/`, not hardcoded in components.** `projects.ts`, `art.ts`, and
+`design.ts` export typed arrays that `Projects.astro`, `ArtGallery.astro`, and
+`DesignGallery.astro` map over. To add/edit a project or artwork, edit the data file,
+don't touch the component markup.
 
 - `projects.ts` entries carry a `categories` array (`"ml"` / `"fullstack"` / `"design"`)
-  that drives the client-side filter buttons in `Projects.astro`. `featured: true` spans
-  the card full-width in the grid and adds a "Featured" badge. Most projects use a single
-  `liveUrl`, but a project with more than one deployed service (e.g. two separate demos)
-  should use the `demos: { label, url }[]` array instead — `Projects.astro` renders one
-  button per entry.
-- `art.ts` entries reference images by filename only (`file: "art-01-fury.jpg"`), resolved
-  against `src/assets/art/` — see the image pipeline note below.
+  that drives the client-side filter buttons in `Projects.astro`, and an `id={project.slug}`
+  on each card (also what `CommandPalette.astro` links to). `featured: true` spans the card
+  full-width in the grid and adds a "Featured" badge. Most projects use a single `liveUrl`,
+  but a project with more than one deployed service (e.g. two separate demos) should use
+  the `demos: { label, url }[]` array instead, `Projects.astro` renders one button per
+  entry.
+- `art.ts` / `design.ts` entries reference images by filename only
+  (`file: "art-01-fury.jpg"`), resolved against `src/assets/art/` / `src/assets/design/`
+  respectively, see the image pipeline note below. `DesignGallery.astro` mirrors
+  `ArtGallery.astro`'s structure almost exactly (masonry-free grid, same lightbox pattern)
+  but with every element id prefixed `design-` so the two galleries' lightboxes can coexist
+  on the same page without id collisions.
 
-**Art images are optimized through `astro:assets`, not served raw from `public/`.**
-Source files live in `src/assets/art/`. `ArtGallery.astro` globs them with
-`import.meta.glob("/src/assets/art/*.jpg", { eager: true })`, matches each to its `art.ts`
-entry by filename, and renders them through Astro's `<Image>` component (responsive
-`widths`, `webp` format) for the grid, plus `getImage()` to pre-render a full-size webp URL
-for the lightbox. Adding new artwork means dropping the file in `src/assets/art/` **and**
-adding a matching entry to `art.ts` — the component throws a build error if an `art.ts`
-entry has no matching asset.
+**Art/design images are optimized through `astro:assets`, not served raw from `public/`.**
+Source files live in `src/assets/art/` and `src/assets/design/`. The gallery components glob
+them with `import.meta.glob(...)` (design's pattern covers multiple extensions:
+`*.{webp,png,jpg,jpeg}`, art's is `*.jpg` only), match each to its data-file entry by
+filename, and render them through Astro's `<Image>` component (responsive `widths`, `webp`
+format) for the grid, plus `getImage()` to pre-render a full-size webp URL for the lightbox.
+Adding new artwork/design work means dropping the file in the matching `src/assets/`
+subfolder **and** adding a matching entry to the data file, the component throws a build
+error if an entry has no matching asset.
 
 **Critical gotcha: the site is deployed under a base path, not root, and that path
 differs per host.** This project deploys to both GitHub Pages and Vercel from the same
@@ -78,17 +85,108 @@ hand-writing a path.
 **Client-side interactivity is vanilla JS in `<script>` tags**, not a UI framework — there's
 no React/Vue/Svelte integration installed. See `Header.astro` (mobile menu toggle),
 `Projects.astro` (category filter buttons, toggles `display: none` on card elements),
-`ArtGallery.astro` (lightbox with keyboard nav, built with `<script define:vars>` to pass
-gallery data into plain JS), and `Hero.astro` (count-up animation on the stat numbers,
-triggered by `IntersectionObserver`).
+`ArtGallery.astro` / `DesignGallery.astro` (lightbox with keyboard nav, built with
+`<script define:vars>` to pass gallery data into plain JS), `Hero.astro` (count-up
+animation on the stat numbers, triggered by `IntersectionObserver`), and
+`CommandPalette.astro` (Cmd/Ctrl+K fuzzy-searchable nav, see below).
 
-**Scroll effects are centralized in `ScrollEffects.astro`**, loaded once from `Layout.astro`
-so every page gets it. It drives two independent data-attribute-driven behaviors:
-`[data-reveal]` (fade/rise into view via `IntersectionObserver`, optionally staggered per
-grid item with an inline `style="--reveal-delay: Nms"`) and `[data-parallax="0.2"]`
-(rAF-throttled scroll-linked drift, speed set per element). Both no-op to the final state
-instantly under `prefers-reduced-motion`. Add new scroll effects by putting the attribute
-on the element in its own component — don't duplicate the observer logic elsewhere.
+**Astro View Transitions (`<ClientRouter />`, wired up in `Layout.astro`) are enabled**,
+so navigating Home ↔ `/resume` swaps content in place instead of a hard reload. This is the
+single biggest thing to understand before touching any script in this codebase, because it
+breaks assumptions that would otherwise be safe:
+
+- A plain `<script>` tag (no `define:vars`) is bundled as a JS module by Astro, and module
+  scripts only execute **once per browser session**, not once per navigation. Any init logic
+  that used to run implicitly at the top of the script now has to run on the
+  `astro:page-load` event instead, which fires on both the first load and every later
+  transition. Every interactive component in this codebase follows this pattern:
+  `function init() { ... } document.addEventListener("astro:page-load", init);`. When adding
+  a new one, follow it too, don't rely on top-level execution.
+- A script using `define:vars` (needed to pass server-computed data into client JS, see the
+  two gallery lightboxes) is forced inline, and inline scripts **are** re-executed by the
+  router on every transition. Naively wrapping that re-executing code in the same
+  `astro:page-load` pattern would re-register `document`-level listeners (like the
+  lightbox's `keydown` handler) on every visit, compounding with each navigation. Both
+  galleries guard their one-time setup behind a `window.__xInitialized` flag, while the
+  parts that must re-bind to that page's freshly-swapped elements (`init()`, re-querying
+  thumbnails/lightbox) still run on every `astro:page-load`.
+- Elements that must survive navigation with their references and state intact (rather than
+  being torn down and recreated like everything else) need `transition:persist` *and* an
+  `id` so Astro can match the old node to the new one. `CommandPalette.astro`'s trigger
+  button and overlay, and `ThemeToggle.astro`'s button, use this, they're genuinely the same
+  UI on every page, re-querying/re-binding them on each transition isn't just unnecessary,
+  it's actively wrong (their open/closed or icon state would reset mid-navigation). Without
+  `transition:persist`, Astro's router replaces even byte-identical markup across
+  navigations by default, discovered the hard way: the command palette's cached element
+  references went stale after a single round trip until this was added.
+- A one-off exception: `data-theme` lives on `<html>`, which Astro's router replaces
+  wholesale with the incoming page's `<html>` element (the fetched document never ran its
+  own copy of the theme-detection script, since it was never loaded as a real page view).
+  `transition:persist` doesn't apply to attributes on `<html>` itself, so `Layout.astro`
+  carries the value across manually via the `astro:before-swap` event instead, see the
+  Theming section below.
+- A window-level listener (unlike per-element ones) must still only ever be attached once,
+  since `window`/`document` persist across transitions even when the elements they act on
+  don't. `ScrollEffects.astro`'s scroll listener (for parallax) guards itself with
+  `window.__scrollListenerAttached`; the `[data-reveal]`/`[data-magnetic]`/`[data-tilt]`
+  per-element listeners it also sets up don't need this, since they attach to elements that
+  get discarded and freshly recreated each navigation anyway.
+
+When adding any new interactive component, verify it survives a Home → `/resume` → Home
+round trip (or more) before considering it done, not just a single fresh load, several of
+the bugs above only appear on the second visit to a page.
+
+**Scroll/pointer effects are centralized in `ScrollEffects.astro`**, loaded once from
+`Layout.astro` so every page gets it. It drives several independent data-attribute-driven
+behaviors, all skipped under `prefers-reduced-motion`:
+
+- `[data-reveal]`: fade/rise into view via `IntersectionObserver`, optionally staggered per
+  grid item with an inline `style="--reveal-delay: Nms"`.
+- `[data-parallax="0.2"]`: rAF-throttled scroll-linked drift, speed set per element (used on
+  Hero's decorative background blobs).
+- `[data-magnetic]`: nudges toward the cursor within a small radius on hover, snaps back on
+  leave (every primary CTA button across the site).
+- `[data-tilt]`: subtle perspective tilt following the cursor (project cards).
+
+Add new scroll/pointer effects by putting the attribute on the element in its own
+component, don't duplicate the observer/listener logic elsewhere.
+
+**Command palette (`CommandPalette.astro`, mounted inside `Header.astro` so its trigger
+sits in the navbar)** opens on Cmd/Ctrl+K or a click, with full keyboard nav (arrows, Enter,
+Escape). Its command list (section jumps, every project via `#${project.slug}`, contact
+links) is rendered as real, pre-built `<a>`/`<button>` elements at build time with a
+`data-keywords` attribute each; the search box just toggles their `display` based on a
+substring match, there's no client-side data structure or fuzzy-match library involved.
+
+**Light/dark theming is done entirely through CSS custom-property overrides, not Tailwind's
+`dark:` variant.** `<html data-theme="light"|"dark">` (set by an inline, `is:inline`,
+pre-paint script in `Layout.astro`, reading `localStorage` then falling back to
+`prefers-color-scheme`, flipped at runtime by `ThemeToggle.astro`) is the source of truth.
+`src/styles/global.css`'s `@theme` block defines the dark-mode (default) values for every
+color token, and a `:root[data-theme="light"]` block (plus a `@media (prefers-color-scheme:
+light)` fallback for the instant before the script runs) overrides them for light mode. The
+key trick: Tailwind v4 generates every utility (`bg-ink-900`, `text-white`,
+`border-white/10`, etc.) as a reference to its `--color-*` custom property rather than a
+baked-in hex value, so overriding `--color-white` for light mode alone flips every
+`text-white`/`bg-white`/`border-white/N` utility site-wide automatically, no component
+markup had to change for ~70 occurrences of those classes across the codebase. Two tokens
+are deliberately split from this scheme and documented inline in `global.css`:
+
+- `--color-ink-950` is reserved for text sitting on the fixed violet→cyan gradient CTAs
+  (which don't change color with the theme) and must never invert. Page/overlay
+  backgrounds use the separate `--color-surface` token instead (`bg-surface`), which does
+  invert, mixing these two up was an early mistake here: the Projects "All" filter
+  button's active state used to pair `bg-white` with `text-ink-950`, which produced a
+  near-black pill with near-black text once `white` started inverting; it was changed to
+  the same fixed gradient treatment as the CTAs instead.
+- The two gallery thumbnails' hover-overlay title/caption text use literal hex colors
+  (`text-[#f5f5fa]`), not the `text-white`/`text-ink-400` tokens, because that overlay is a
+  darkening scrim over a photo and is intentionally dark in both themes. If it used the
+  invertible tokens, light mode would flip the text to near-black while the scrim stayed
+  dark, making it unreadable.
+
+`--color-violet-glow` / `--color-cyan-glow` (the brand accent) and anything using
+`.gradient-text` are intentionally fixed across both themes.
 
 **Contact form posts directly to Formspree** (no backend in this repo). The endpoint is a
 hardcoded constant `FORMSPREE_ENDPOINT` in `Contact.astro`; the submit handler does a

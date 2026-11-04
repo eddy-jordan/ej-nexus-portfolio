@@ -4,6 +4,14 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
 
+  /* Page/overlay background. Inverts per theme. Kept separate from ink-950 below,
+     which must stay fixed dark regardless of theme (see note there). */
+  --color-surface: #07070b;
+
+  /* ink-950 is used exclusively for text sitting on the bright violet->cyan gradient
+     buttons, which don't change color with the theme, so this can never invert either,
+     unlike every other ink-* token and `white` below. Do not use it for backgrounds,
+     that's --color-surface / bg-surface. */
   --color-ink-950: #07070b;
   --color-ink-900: #0b0b12;
   --color-ink-800: #12121c;
@@ -13,8 +21,44 @@
   --color-ink-200: #c4c4d6;
   --color-ink-100: #e8e8f2;
 
+  /* Brand accent, intentionally fixed across both themes. */
   --color-violet-glow: #8b5cf6;
   --color-cyan-glow: #22d3ee;
+
+  /* Overridden here (not just in a light-mode block) so every text-white/bg-white/
+     border-white/N utility across the site automatically tracks the theme too. */
+  --color-white: #ffffff;
+}
+
+/* Light theme: data-theme is set by the inline script in Layout.astro (before paint,
+   reading localStorage then falling back to prefers-color-scheme) and flipped at
+   runtime by ThemeToggle.astro. The @media block below only covers the brief gap
+   before that script runs / when JS is unavailable, and backs off the moment an
+   explicit choice (either value of data-theme) exists. */
+:root[data-theme="light"] {
+  --color-surface: #f8f7fb;
+  --color-ink-900: #eeedf3;
+  --color-ink-800: #e4e3ec;
+  --color-ink-700: #d7d6e3;
+  --color-ink-600: #c2c1d1;
+  --color-ink-400: #5c5c72;
+  --color-ink-200: #3a3a4d;
+  --color-ink-100: #121218;
+  --color-white: #121218;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --color-surface: #f8f7fb;
+    --color-ink-900: #eeedf3;
+    --color-ink-800: #e4e3ec;
+    --color-ink-700: #d7d6e3;
+    --color-ink-600: #c2c1d1;
+    --color-ink-400: #5c5c72;
+    --color-ink-200: #3a3a4d;
+    --color-ink-100: #121218;
+    --color-white: #121218;
+  }
 }
 
 html {
@@ -22,9 +66,10 @@ html {
 }
 
 body {
-  background-color: var(--color-ink-950);
+  background-color: var(--color-surface);
   color: var(--color-ink-100);
   font-family: var(--font-sans);
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 .font-display {
@@ -51,6 +96,18 @@ body {
   backdrop-filter: blur(10px);
 }
 
+:root[data-theme="light"] .glass {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(139, 92, 246, 0.18);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .glass {
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(139, 92, 246, 0.18);
+  }
+}
+
 ::selection {
   background: rgba(139, 92, 246, 0.35);
   color: white;
@@ -60,7 +117,7 @@ body {
   width: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--color-ink-950);
+  background: var(--color-surface);
 }
 ::-webkit-scrollbar-thumb {
   background: var(--color-ink-600);
