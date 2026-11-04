@@ -1,6 +1,8 @@
 ---
+import { getImage } from "astro:assets";
 import "../styles/global.css";
 import ScrollEffects from "../components/ScrollEffects.astro";
+import ogImageSource from "../assets/og-image.svg";
 
 interface Props {
   title?: string;
@@ -11,6 +13,36 @@ const {
   title = "ej_nexus, Oluwamurewa Oyetoro",
   description = "Portfolio of Oluwamurewa Oyetoro (Eddy Jordan), Machine Learning Engineer, Full-Stack Developer, and Artist.",
 } = Astro.props;
+
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
+const ogImage = await getImage({ src: ogImageSource, format: "png", width: 1200, height: 630 });
+const ogImageUrl = new URL(ogImage.src, Astro.site);
+
+const personSchema = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: "Oluwamurewa Abidoye Oyetoro",
+  alternateName: "Eddy Jordan",
+  url: Astro.site?.href,
+  image: ogImageUrl.href,
+  jobTitle: "Machine Learning Engineer",
+  description:
+    "Machine Learning Engineer, Full-Stack Developer, Designer, and Artist based in Accra, Ghana.",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Accra",
+    addressCountry: "GH",
+  },
+  email: "mailto:oyetoroedward@gmail.com",
+  sameAs: ["https://github.com/eddy-jordan", "https://linkedin.com/in/murewa-oyetoro-74367b296"],
+  knowsAbout: [
+    "Machine Learning",
+    "MLOps",
+    "Full-Stack Development",
+    "Graphic Design",
+    "Illustration",
+  ],
+};
 ---
 
 <!doctype html>
@@ -22,10 +54,23 @@ const {
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl.href} />
 
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl.href} />
+    <meta property="og:site_name" content="ej_nexus" />
+    <meta property="og:image" content={ogImageUrl.href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl.href} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(personSchema)} />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
