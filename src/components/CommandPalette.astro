@@ -1,0 +1,205 @@
+---
+import { projects } from "../data/projects";
+
+const BASE = import.meta.env.BASE_URL;
+
+const navItems = [
+  { label: "Home", href: `${BASE}#top` },
+  { label: "About", href: `${BASE}#about` },
+  { label: "Skills", href: `${BASE}#skills` },
+  { label: "Projects", href: `${BASE}#projects` },
+  { label: "Design", href: `${BASE}#design` },
+  { label: "Art", href: `${BASE}#art` },
+  { label: "Resume", href: `${BASE}resume` },
+  { label: "Contact", href: `${BASE}#contact` },
+];
+
+const connectItems = [
+  { label: "Email", hint: "oyetoroedward@gmail.com", href: "mailto:oyetoroedward@gmail.com", external: false },
+  { label: "GitHub", hint: "github.com/eddy-jordan", href: "https://github.com/eddy-jordan", external: true },
+  { label: "LinkedIn", hint: "linkedin.com/in/murewa-oyetoro", href: "https://linkedin.com/in/murewa-oyetoro-74367b296", external: true },
+  { label: "Download Resume", hint: ".docx", href: `${BASE}resume/Oluwamurewa_Oyetoro_Resume.docx`, external: false },
+];
+---
+
+<button
+  id="cmdk-trigger"
+  transition:persist
+  type="button"
+  aria-label="Open command palette"
+  class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10 text-ink-400 text-xs hover:text-ink-200 hover:border-white/20 transition-colors"
+>
+  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <circle cx="11" cy="11" r="7" />
+    <path stroke-linecap="round" d="M21 21l-4.3-4.3" />
+  </svg>
+  <span id="cmdk-hint">Ctrl K</span>
+</button>
+
+<div
+  id="cmdk-overlay"
+  transition:persist
+  class="hidden fixed inset-0 z-[70] bg-ink-950/80 backdrop-blur-sm items-start justify-center p-4 pt-[12vh]"
+>
+  <div class="w-full max-w-lg glass rounded-2xl shadow-2xl overflow-hidden" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="flex items-center gap-3 px-4 border-b border-white/10">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-ink-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="7" />
+        <path stroke-linecap="round" d="M21 21l-4.3-4.3" />
+      </svg>
+      <input
+        id="cmdk-input"
+        type="text"
+        placeholder="Jump to a section, project, or link..."
+        autocomplete="off"
+        class="w-full bg-transparent py-3.5 text-sm text-white placeholder:text-ink-400 focus:outline-none"
+      />
+      <kbd class="hidden sm:inline text-[10px] text-ink-400 border border-white/10 rounded px-1.5 py-0.5">Esc</kbd>
+    </div>
+
+    <div id="cmdk-results" class="max-h-[60vh] overflow-y-auto py-2">
+      <div data-cmdk-group>
+        <p class="px-4 pt-2 pb-1 text-[11px] uppercase tracking-wide text-ink-400">Navigate</p>
+        {navItems.map((item) => (
+          <a href={item.href} data-cmdk-item data-keywords={item.label.toLowerCase()} class="flex items-center justify-between px-4 py-2.5 text-sm text-ink-100 cursor-pointer">
+            <span>{item.label}</span>
+          </a>
+        ))}
+      </div>
+
+      <div data-cmdk-group>
+        <p class="px-4 pt-3 pb-1 text-[11px] uppercase tracking-wide text-ink-400">Projects</p>
+        {projects.map((project) => (
+          <a href={`${BASE}#${project.slug}`} data-cmdk-item data-keywords={`${project.title} ${project.tagline}`.toLowerCase()} class="flex items-center justify-between px-4 py-2.5 text-sm text-ink-100 cursor-pointer">
+            <span>{project.title}</span>
+            <span class="text-xs text-ink-400 truncate max-w-[45%]">{project.tagline}</span>
+          </a>
+        ))}
+      </div>
+
+      <div data-cmdk-group>
+        <p class="px-4 pt-3 pb-1 text-[11px] uppercase tracking-wide text-ink-400">Connect</p>
+        {connectItems.map((item) => (
+          <a
+            href={item.href}
+            target={item.external ? "_blank" : undefined}
+            rel={item.external ? "noopener noreferrer" : undefined}
+            data-cmdk-item
+            data-keywords={item.label.toLowerCase()}
+            class="flex items-center justify-between px-4 py-2.5 text-sm text-ink-100 cursor-pointer"
+          >
+            <span>{item.label}</span>
+            <span class="text-xs text-ink-400">{item.hint}</span>
+          </a>
+        ))}
+      </div>
+
+      <p id="cmdk-empty" class="hidden px-4 py-6 text-sm text-ink-400 text-center">No matches.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const trigger = document.getElementById("cmdk-trigger");
+  const overlay = document.getElementById("cmdk-overlay");
+  const input = document.getElementById("cmdk-input") as HTMLInputElement | null;
+  const resultsEl = document.getElementById("cmdk-results");
+  const emptyEl = document.getElementById("cmdk-empty");
+  const hintEl = document.getElementById("cmdk-hint");
+
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform ?? navigator.userAgent);
+  if (hintEl) hintEl.textContent = isMac ? "⌘K" : "Ctrl K";
+
+  function getItems() {
+    return Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-cmdk-item]"));
+  }
+
+  let activeIndex = 0;
+
+  function setActive(index: number) {
+    const visible = getItems().filter((el) => el.style.display !== "none");
+    if (!visible.length) return;
+    activeIndex = (index + visible.length) % visible.length;
+    visible.forEach((el, i) => {
+      el.classList.toggle("bg-white/10", i === activeIndex);
+    });
+    visible[activeIndex]?.scrollIntoView({ block: "nearest" });
+  }
+
+  function openPalette() {
+    if (!overlay) return;
+    overlay.classList.remove("hidden");
+    overlay.classList.add("flex");
+    document.body.style.overflow = "hidden";
+    if (input) {
+      input.value = "";
+      filterResults("");
+      setTimeout(() => input.focus(), 0);
+    }
+  }
+
+  function closePalette() {
+    if (!overlay) return;
+    overlay.classList.add("hidden");
+    overlay.classList.remove("flex");
+    document.body.style.overflow = "";
+  }
+
+  function filterResults(query: string) {
+    const q = query.trim().toLowerCase();
+    let anyVisible = false;
+
+    document.querySelectorAll<HTMLElement>("[data-cmdk-group]").forEach((group) => {
+      let groupHasMatch = false;
+      group.querySelectorAll<HTMLAnchorElement>("[data-cmdk-item]").forEach((item) => {
+        const match = !q || (item.dataset.keywords ?? "").includes(q);
+        item.style.display = match ? "" : "none";
+        if (match) groupHasMatch = true;
+      });
+      const heading = group.querySelector("p");
+      if (heading) (heading as HTMLElement).style.display = groupHasMatch ? "" : "none";
+      if (groupHasMatch) anyVisible = true;
+    });
+
+    emptyEl?.classList.toggle("hidden", anyVisible);
+    setActive(0);
+  }
+
+  trigger?.addEventListener("click", openPalette);
+
+  overlay?.addEventListener("click", (e) => {
+    if (e.target === overlay) closePalette();
+  });
+
+  input?.addEventListener("input", () => filterResults(input.value));
+
+  getItems().forEach((item) => {
+    item.addEventListener("click", () => closePalette());
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const isOpen = !overlay?.classList.contains("hidden");
+
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      isOpen ? closePalette() : openPalette();
+      return;
+    }
+
+    if (!isOpen) return;
+
+    if (e.key === "Escape") {
+      closePalette();
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive(activeIndex + 1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive(activeIndex - 1);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const visible = getItems().filter((el) => el.style.display !== "none");
+      visible[activeIndex]?.click();
+    }
+  });
+</script>

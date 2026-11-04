@@ -1,4 +1,6 @@
 ---
+import CommandPalette from "./CommandPalette.astro";
+
 const BASE = import.meta.env.BASE_URL;
 
 const links = [
@@ -26,19 +28,23 @@ const links = [
       ))}
     </ul>
 
-    <button
-      id="menu-toggle"
-      class="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-md border border-white/10 text-ink-200"
-      aria-label="Toggle menu"
-      aria-expanded="false"
-    >
-      <svg id="icon-open" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-      </svg>
-      <svg id="icon-close" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-      </svg>
-    </button>
+    <div class="flex items-center gap-3">
+      <CommandPalette />
+
+      <button
+        id="menu-toggle"
+        class="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-md border border-white/10 text-ink-200"
+        aria-label="Toggle menu"
+        aria-expanded="false"
+      >
+        <svg id="icon-open" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+        <svg id="icon-close" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
   </nav>
 
   <ul id="mobile-menu" class="hidden md:hidden flex-col gap-1 px-6 pb-4 text-sm text-ink-200">

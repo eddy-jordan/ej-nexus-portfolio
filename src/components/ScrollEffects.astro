@@ -55,6 +55,44 @@
       ? []
       : Array.from(document.querySelectorAll<HTMLElement>("[data-parallax]"));
     if (parallaxEls.length) updateParallax();
+
+    if (prefersReducedMotion) return;
+
+    // Magnetic buttons: nudge toward the cursor within a small radius, snap back on leave.
+    // Per-element listeners are safe to re-attach every page-load (no accumulation risk,
+    // unlike the window-level scroll listener above) since the elements themselves are
+    // freshly swapped-in DOM nodes each navigation.
+    document.querySelectorAll<HTMLElement>("[data-magnetic]").forEach((el) => {
+      const strength = 0.35;
+      const maxOffset = 10;
+      el.addEventListener("mousemove", (e) => {
+        const rect = el.getBoundingClientRect();
+        const relX = e.clientX - (rect.left + rect.width / 2);
+        const relY = e.clientY - (rect.top + rect.height / 2);
+        const x = Math.max(-maxOffset, Math.min(maxOffset, relX * strength));
+        const y = Math.max(-maxOffset, Math.min(maxOffset, relY * strength));
+        el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      });
+      el.addEventListener("mouseleave", () => {
+        el.style.transform = "";
+      });
+    });
+
+    // Subtle perspective tilt following the cursor, for project cards.
+    document.querySelectorAll<HTMLElement>("[data-tilt]").forEach((el) => {
+      const maxDeg = 3;
+      el.addEventListener("mousemove", (e) => {
+        const rect = el.getBoundingClientRect();
+        const px = (e.clientX - rect.left) / rect.width;
+        const py = (e.clientY - rect.top) / rect.height;
+        const rotateY = (px - 0.5) * maxDeg * 2;
+        const rotateX = (0.5 - py) * maxDeg * 2;
+        el.style.transform = `perspective(900px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
+      });
+      el.addEventListener("mouseleave", () => {
+        el.style.transform = "";
+      });
+    });
   }
 
   if (!(window as any).__scrollListenerAttached) {
