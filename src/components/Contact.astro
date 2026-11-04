@@ -83,39 +83,43 @@ const FORMSPREE_ENDPOINT = "https://formspree.io/f/xdarvvzd";
 </section>
 
 <script>
-  const form = document.getElementById("contact-form") as HTMLFormElement | null;
-  const status = document.getElementById("form-status");
+  function init() {
+    const form = document.getElementById("contact-form") as HTMLFormElement | null;
+    const status = document.getElementById("form-status");
 
-  form?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (!status) return;
+    form?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!status) return;
 
-    const action = form.getAttribute("action") ?? "";
-    if (action.includes("YOUR_FORM_ID")) {
-      status.textContent = "Contact form isn't wired up yet, email me directly for now.";
-      status.className = "text-sm text-amber-400";
-      status.classList.remove("hidden");
-      return;
-    }
+      const action = form.getAttribute("action") ?? "";
+      if (action.includes("YOUR_FORM_ID")) {
+        status.textContent = "Contact form isn't wired up yet, email me directly for now.";
+        status.className = "text-sm text-amber-400";
+        status.classList.remove("hidden");
+        return;
+      }
 
-    try {
-      const res = await fetch(action, {
-        method: "POST",
-        body: new FormData(form),
-        headers: { Accept: "application/json" },
-      });
-      if (res.ok) {
-        status.textContent = "Message sent, thank you! I'll reply soon.";
-        status.className = "text-sm text-emerald-400";
-        form.reset();
-      } else {
+      try {
+        const res = await fetch(action, {
+          method: "POST",
+          body: new FormData(form),
+          headers: { Accept: "application/json" },
+        });
+        if (res.ok) {
+          status.textContent = "Message sent, thank you! I'll reply soon.";
+          status.className = "text-sm text-emerald-400";
+          form.reset();
+        } else {
+          status.textContent = "Something went wrong. Please email me directly.";
+          status.className = "text-sm text-red-400";
+        }
+      } catch {
         status.textContent = "Something went wrong. Please email me directly.";
         status.className = "text-sm text-red-400";
       }
-    } catch {
-      status.textContent = "Something went wrong. Please email me directly.";
-      status.className = "text-sm text-red-400";
-    }
-    status.classList.remove("hidden");
-  });
+      status.classList.remove("hidden");
+    });
+  }
+
+  document.addEventListener("astro:page-load", init);
 </script>

@@ -119,25 +119,29 @@ const filters: { key: Category | "all"; label: string }[] = [
 </section>
 
 <script>
-  const buttons = document.querySelectorAll<HTMLButtonElement>("#project-filters .filter-btn");
-  const cards = document.querySelectorAll<HTMLElement>(".project-card");
+  function init() {
+    const buttons = document.querySelectorAll<HTMLButtonElement>("#project-filters .filter-btn");
+    const cards = document.querySelectorAll<HTMLElement>(".project-card");
 
-  buttons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const filter = btn.dataset.filter;
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const filter = btn.dataset.filter;
 
-      buttons.forEach((b) => {
-        b.classList.remove("bg-white", "text-ink-950", "border-white");
-        b.classList.add("border-white/15", "text-ink-200");
-      });
-      btn.classList.add("bg-white", "text-ink-950", "border-white");
-      btn.classList.remove("border-white/15", "text-ink-200");
+        buttons.forEach((b) => {
+          b.classList.remove("bg-white", "text-ink-950", "border-white");
+          b.classList.add("border-white/15", "text-ink-200");
+        });
+        btn.classList.add("bg-white", "text-ink-950", "border-white");
+        btn.classList.remove("border-white/15", "text-ink-200");
 
-      cards.forEach((card) => {
-        const categories = card.dataset.categories?.split(",") ?? [];
-        const show = filter === "all" || categories.includes(filter ?? "");
-        card.style.display = show ? "" : "none";
+        cards.forEach((card) => {
+          const categories = card.dataset.categories?.split(",") ?? [];
+          const show = filter === "all" || categories.includes(filter ?? "");
+          card.style.display = show ? "" : "none";
+        });
       });
     });
-  });
+  }
+
+  document.addEventListener("astro:page-load", init);
 </script>

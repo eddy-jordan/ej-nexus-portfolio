@@ -98,56 +98,68 @@ const lightboxData = gallery.map(({ title, client, type, description, fullSrc })
 </section>
 
 <script define:vars={{ lightboxData }}>
-  const thumbs = document.querySelectorAll(".design-thumb");
-  const lightbox = document.getElementById("design-lightbox");
-  const img = document.getElementById("design-lightbox-img");
-  const titleEl = document.getElementById("design-lightbox-title");
-  const metaEl = document.getElementById("design-lightbox-meta");
-  const descEl = document.getElementById("design-lightbox-desc");
-  const closeBtn = document.getElementById("design-lightbox-close");
-  const prevBtn = document.getElementById("design-lightbox-prev");
-  const nextBtn = document.getElementById("design-lightbox-next");
+  // define:vars forces this script inline, and Astro's router re-executes inline scripts
+  // on every transition (unlike module scripts, which run once). Guard the whole setup
+  // so repeated re-execution can't pile up duplicate document-level listeners; init()
+  // itself is still called fresh on every astro:page-load to re-bind to that page's
+  // (newly swapped-in) thumbnail/lightbox elements.
+  if (!window.__designGalleryInitialized) {
+    window.__designGalleryInitialized = true;
 
-  let current = 0;
+    let lightboxEl = null;
+    let current = 0;
 
-  function open(index) {
-    current = index;
-    const piece = lightboxData[current];
-    img.src = piece.src;
-    img.alt = piece.title;
-    titleEl.textContent = piece.title;
-    metaEl.textContent = `${piece.client} · ${piece.type}`;
-    descEl.textContent = piece.description;
-    lightbox.classList.remove("hidden");
-    lightbox.classList.add("flex");
-    document.body.style.overflow = "hidden";
+    const openIndex = (index) => {
+      if (!lightboxEl) return;
+      current = index;
+      const piece = lightboxData[current];
+      document.getElementById("design-lightbox-img").src = piece.src;
+      document.getElementById("design-lightbox-img").alt = piece.title;
+      document.getElementById("design-lightbox-title").textContent = piece.title;
+      document.getElementById("design-lightbox-meta").textContent = `${piece.client} · ${piece.type}`;
+      document.getElementById("design-lightbox-desc").textContent = piece.description;
+      lightboxEl.classList.remove("hidden");
+      lightboxEl.classList.add("flex");
+      document.body.style.overflow = "hidden";
+    };
+
+    const closeLightbox = () => {
+      if (!lightboxEl) return;
+      lightboxEl.classList.add("hidden");
+      lightboxEl.classList.remove("flex");
+      document.body.style.overflow = "";
+    };
+
+    const stepLightbox = (delta) => {
+      openIndex((current + delta + lightboxData.length) % lightboxData.length);
+    };
+
+    function init() {
+      const thumbs = document.querySelectorAll(".design-thumb");
+      lightboxEl = document.getElementById("design-lightbox");
+      const closeBtn = document.getElementById("design-lightbox-close");
+      const prevBtn = document.getElementById("design-lightbox-prev");
+      const nextBtn = document.getElementById("design-lightbox-next");
+
+      thumbs.forEach((thumb) => {
+        thumb.addEventListener("click", () => openIndex(Number(thumb.dataset.index)));
+      });
+
+      closeBtn?.addEventListener("click", closeLightbox);
+      prevBtn?.addEventListener("click", () => stepLightbox(-1));
+      nextBtn?.addEventListener("click", () => stepLightbox(1));
+      lightboxEl?.addEventListener("click", (e) => {
+        if (e.target === lightboxEl) closeLightbox();
+      });
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (!lightboxEl || lightboxEl.classList.contains("hidden")) return;
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowLeft") stepLightbox(-1);
+      if (e.key === "ArrowRight") stepLightbox(1);
+    });
+
+    document.addEventListener("astro:page-load", init);
   }
-
-  function close() {
-    lightbox.classList.add("hidden");
-    lightbox.classList.remove("flex");
-    document.body.style.overflow = "";
-  }
-
-  function step(delta) {
-    open((current + delta + lightboxData.length) % lightboxData.length);
-  }
-
-  thumbs.forEach((thumb) => {
-    thumb.addEventListener("click", () => open(Number(thumb.dataset.index)));
-  });
-
-  closeBtn?.addEventListener("click", close);
-  prevBtn?.addEventListener("click", () => step(-1));
-  nextBtn?.addEventListener("click", () => step(1));
-  lightbox?.addEventListener("click", (e) => {
-    if (e.target === lightbox) close();
-  });
-
-  document.addEventListener("keydown", (e) => {
-    if (lightbox?.classList.contains("hidden")) return;
-    if (e.key === "Escape") close();
-    if (e.key === "ArrowLeft") step(-1);
-    if (e.key === "ArrowRight") step(1);
-  });
 </script>

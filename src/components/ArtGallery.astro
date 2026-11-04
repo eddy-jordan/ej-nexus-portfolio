@@ -97,56 +97,68 @@ const lightboxData = gallery.map(({ title, medium, description, fullSrc }) => ({
 </section>
 
 <script define:vars={{ lightboxData }}>
-  const thumbs = document.querySelectorAll(".art-thumb");
-  const lightbox = document.getElementById("lightbox");
-  const img = document.getElementById("lightbox-img");
-  const titleEl = document.getElementById("lightbox-title");
-  const mediumEl = document.getElementById("lightbox-medium");
-  const descEl = document.getElementById("lightbox-desc");
-  const closeBtn = document.getElementById("lightbox-close");
-  const prevBtn = document.getElementById("lightbox-prev");
-  const nextBtn = document.getElementById("lightbox-next");
+  // define:vars forces this script inline, and Astro's router re-executes inline scripts
+  // on every transition (unlike module scripts, which run once). Guard the whole setup
+  // so repeated re-execution can't pile up duplicate document-level listeners; init()
+  // itself is still called fresh on every astro:page-load to re-bind to that page's
+  // (newly swapped-in) thumbnail/lightbox elements.
+  if (!window.__artGalleryInitialized) {
+    window.__artGalleryInitialized = true;
 
-  let current = 0;
+    let lightboxEl = null;
+    let current = 0;
 
-  function open(index) {
-    current = index;
-    const art = lightboxData[current];
-    img.src = art.src;
-    img.alt = art.title;
-    titleEl.textContent = art.title;
-    mediumEl.textContent = art.medium;
-    descEl.textContent = art.description;
-    lightbox.classList.remove("hidden");
-    lightbox.classList.add("flex");
-    document.body.style.overflow = "hidden";
+    const openIndex = (index) => {
+      if (!lightboxEl) return;
+      current = index;
+      const art = lightboxData[current];
+      document.getElementById("lightbox-img").src = art.src;
+      document.getElementById("lightbox-img").alt = art.title;
+      document.getElementById("lightbox-title").textContent = art.title;
+      document.getElementById("lightbox-medium").textContent = art.medium;
+      document.getElementById("lightbox-desc").textContent = art.description;
+      lightboxEl.classList.remove("hidden");
+      lightboxEl.classList.add("flex");
+      document.body.style.overflow = "hidden";
+    };
+
+    const closeLightbox = () => {
+      if (!lightboxEl) return;
+      lightboxEl.classList.add("hidden");
+      lightboxEl.classList.remove("flex");
+      document.body.style.overflow = "";
+    };
+
+    const stepLightbox = (delta) => {
+      openIndex((current + delta + lightboxData.length) % lightboxData.length);
+    };
+
+    function init() {
+      const thumbs = document.querySelectorAll(".art-thumb");
+      lightboxEl = document.getElementById("lightbox");
+      const closeBtn = document.getElementById("lightbox-close");
+      const prevBtn = document.getElementById("lightbox-prev");
+      const nextBtn = document.getElementById("lightbox-next");
+
+      thumbs.forEach((thumb) => {
+        thumb.addEventListener("click", () => openIndex(Number(thumb.dataset.index)));
+      });
+
+      closeBtn?.addEventListener("click", closeLightbox);
+      prevBtn?.addEventListener("click", () => stepLightbox(-1));
+      nextBtn?.addEventListener("click", () => stepLightbox(1));
+      lightboxEl?.addEventListener("click", (e) => {
+        if (e.target === lightboxEl) closeLightbox();
+      });
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (!lightboxEl || lightboxEl.classList.contains("hidden")) return;
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowLeft") stepLightbox(-1);
+      if (e.key === "ArrowRight") stepLightbox(1);
+    });
+
+    document.addEventListener("astro:page-load", init);
   }
-
-  function close() {
-    lightbox.classList.add("hidden");
-    lightbox.classList.remove("flex");
-    document.body.style.overflow = "";
-  }
-
-  function step(delta) {
-    open((current + delta + lightboxData.length) % lightboxData.length);
-  }
-
-  thumbs.forEach((thumb) => {
-    thumb.addEventListener("click", () => open(Number(thumb.dataset.index)));
-  });
-
-  closeBtn?.addEventListener("click", close);
-  prevBtn?.addEventListener("click", () => step(-1));
-  nextBtn?.addEventListener("click", () => step(1));
-  lightbox?.addEventListener("click", (e) => {
-    if (e.target === lightbox) close();
-  });
-
-  document.addEventListener("keydown", (e) => {
-    if (lightbox?.classList.contains("hidden")) return;
-    if (e.key === "Escape") close();
-    if (e.key === "ArrowLeft") step(-1);
-    if (e.key === "ArrowRight") step(1);
-  });
 </script>

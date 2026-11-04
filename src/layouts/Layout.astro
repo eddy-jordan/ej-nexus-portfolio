@@ -1,5 +1,6 @@
 ---
 import { getImage } from "astro:assets";
+import { ClientRouter } from "astro:transitions";
 import "../styles/global.css";
 import ScrollEffects from "../components/ScrollEffects.astro";
 import ogImageSource from "../assets/og-image.svg";
@@ -78,6 +79,8 @@ const personSchema = {
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
+
+    <ClientRouter />
   </head>
   <body class="bg-ink-950 text-ink-100 antialiased">
     <slot />

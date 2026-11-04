@@ -51,26 +51,30 @@ const links = [
 </header>
 
 <script>
-  const toggle = document.getElementById("menu-toggle");
-  const menu = document.getElementById("mobile-menu");
-  const iconOpen = document.getElementById("icon-open");
-  const iconClose = document.getElementById("icon-close");
+  function init() {
+    const toggle = document.getElementById("menu-toggle");
+    const menu = document.getElementById("mobile-menu");
+    const iconOpen = document.getElementById("icon-open");
+    const iconClose = document.getElementById("icon-close");
 
-  toggle?.addEventListener("click", () => {
-    const isHidden = menu?.classList.contains("hidden");
-    menu?.classList.toggle("hidden");
-    menu?.classList.toggle("flex");
-    iconOpen?.classList.toggle("hidden");
-    iconClose?.classList.toggle("hidden");
-    toggle.setAttribute("aria-expanded", String(!!isHidden));
-  });
+    toggle?.addEventListener("click", () => {
+      const isHidden = menu?.classList.contains("hidden");
+      menu?.classList.toggle("hidden");
+      menu?.classList.toggle("flex");
+      iconOpen?.classList.toggle("hidden");
+      iconClose?.classList.toggle("hidden");
+      toggle.setAttribute("aria-expanded", String(!!isHidden));
+    });
 
-  menu?.querySelectorAll("a").forEach((a) =>
-    a.addEventListener("click", () => {
-      menu.classList.add("hidden");
-      menu.classList.remove("flex");
-      iconOpen?.classList.remove("hidden");
-      iconClose?.classList.add("hidden");
-    })
-  );
+    menu?.querySelectorAll("a").forEach((a) =>
+      a.addEventListener("click", () => {
+        menu.classList.add("hidden");
+        menu.classList.remove("flex");
+        iconOpen?.classList.remove("hidden");
+        iconClose?.classList.add("hidden");
+      })
+    );
+  }
+
+  document.addEventListener("astro:page-load", init);
 </script>
