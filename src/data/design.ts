@@ -40,4 +40,20 @@ export const designPieces: DesignPiece[] = [
     file: "design-04-mk-clothing.png",
     description: "A black-and-gold luxury fashion catalog layout numbering five featured pieces against a monogram wordmark, built for a multi-category clothing storefront.",
   },
+  {
+    slug: "living-faith-church",
+    title: "Winners Satellite Fellowship",
+    client: "Living Faith Church, Winners' Chapel Akure",
+    type: "Event flyer",
+    file: "design-05-living-faith-church.webp",
+    description: "A recurring-fellowship announcement set over a dusk aerial cityscape, with an ornate gold frame and bold day/time pills carrying the key details at a glance.",
+  },
+  {
+    slug: "ej-nexus-services",
+    title: "Digital Work That Elevates Your Brand",
+    client: "ej_nexus",
+    type: "Business flyer",
+    file: "design-06-ej-nexus-services.webp",
+    description: "A self-promotional service flyer for my own web development and design practice, pairing a moody product shot with a clean four-service breakdown and a direct WhatsApp call to action.",
+  },
 ];
