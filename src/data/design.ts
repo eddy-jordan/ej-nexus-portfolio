@@ -56,4 +56,12 @@ export const designPieces: DesignPiece[] = [
     file: "design-06-ej-nexus-services.webp",
     description: "A self-promotional service flyer for my own web development and design practice, pairing a moody product shot with a clean four-service breakdown and a direct WhatsApp call to action.",
   },
+  {
+    slug: "aromallure-collection",
+    title: "Elegance in a Bottle",
+    client: "Aromallure",
+    type: "Brand catalog flyer",
+    file: "design-07-aromallure-collection.webp",
+    description: "A general brand flyer staging the full fragrance shelf against a soft cream backdrop, with the hand-drawn gold logo up top and every contact channel laid out for ongoing orders rather than a time-boxed sale.",
+  },
 ];
