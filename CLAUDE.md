@@ -42,10 +42,13 @@ don't touch the component markup.
   entry.
 - `art.ts` / `design.ts` entries reference images by filename only
   (`file: "art-01-fury.jpg"`), resolved against `src/assets/art/` / `src/assets/design/`
-  respectively, see the image pipeline note below. `DesignGallery.astro` mirrors
-  `ArtGallery.astro`'s structure almost exactly (masonry-free grid, same lightbox pattern)
-  but with every element id prefixed `design-` so the two galleries' lightboxes can coexist
-  on the same page without id collisions.
+  respectively, see the image pipeline note below. `DesignGallery.astro` shares
+  `ArtGallery.astro`'s masonry layout (CSS columns, `break-inside-avoid`) and lightbox
+  pattern, with every element id prefixed `design-` so the two galleries' lightboxes can
+  coexist on the same page without id collisions. It diverges on one thing deliberately:
+  `DesignGallery` shows an always-visible caption (title + client + type) below each
+  thumbnail rather than `ArtGallery`'s hover-only overlay, since flyer work reads better
+  with the client/context visible without requiring hover (and works on touch devices).
 
 **Art/design images are optimized through `astro:assets`, not served raw from `public/`.**
 Source files live in `src/assets/art/` and `src/assets/design/`. The gallery components glob
@@ -179,14 +182,55 @@ are deliberately split from this scheme and documented inline in `global.css`:
   button's active state used to pair `bg-white` with `text-ink-950`, which produced a
   near-black pill with near-black text once `white` started inverting; it was changed to
   the same fixed gradient treatment as the CTAs instead.
-- The two gallery thumbnails' hover-overlay title/caption text use literal hex colors
+- `ArtGallery.astro`'s hover-overlay title/caption text uses literal hex colors
   (`text-[#f5f5fa]`), not the `text-white`/`text-ink-400` tokens, because that overlay is a
   darkening scrim over a photo and is intentionally dark in both themes. If it used the
   invertible tokens, light mode would flip the text to near-black while the scrim stayed
-  dark, making it unreadable.
+  dark, making it unreadable. `DesignGallery.astro` sidesteps this entirely, its caption
+  sits below the image on the card's own background rather than overlaid on the photo, so
+  it uses the normal theme-aware tokens like everything else.
 
-`--color-violet-glow` / `--color-cyan-glow` (the brand accent) and anything using
-`.gradient-text` are intentionally fixed across both themes.
+`--color-violet-glow` / `--color-cyan-glow` (and anything using `.gradient-text`) are fixed
+*across the light/dark themes*, but not fixed absolutely, see the next section:
+`BackgroundCycler.astro` repoints them at runtime to match the rotating background.
+
+**`BackgroundCycler.astro` (mounted once in `Layout.astro`, `transition:persist`) rotates a
+full-viewport fixed background through `src/data/backgrounds.ts`'s 5 scenes every 10s, and
+reassigns the site's entire accent gradient to match whichever scene is showing.** This
+reuses the exact same "redefine the CSS custom property, not the component markup" trick
+the light/dark theme uses:
+
+- `--accent-a` / `--accent-b` are the two gradient stops, defaulting to the original
+  violet/cyan brand pair. `--color-violet-glow`, `--color-cyan-glow`, **and Tailwind's own
+  `--color-violet-500` / `--color-cyan-400`** are all defined in `global.css`'s `@theme`
+  block as references to these two variables, not literal hex values. Every CTA button in
+  the codebase uses the literal Tailwind utility classes `from-violet-500 to-cyan-400`
+  (verified: every single occurrence across the codebase is this one gradient pairing,
+  nothing depends on Tailwind's actual violet-500/cyan-400 hues), so redefining those two
+  default-palette tokens means the whole site's buttons, badges, glow blobs, eyebrow labels,
+  and `.gradient-text` all repaint on every background change with zero markup edits.
+  `BackgroundCycler`'s script sets `--accent-a`/`--accent-b` via `root.style.setProperty(...)`
+  (inline style, so it wins over the `@theme` defaults) in lockstep with the image crossfade.
+- The 5 source images are moody/dark by nature, so the whole feature (image layer and accent
+  rotation alike) is **dark-theme only**. A `MutationObserver` on `<html>`'s `data-theme`
+  attribute starts/stops the rotation interval and calls `resetAccent()` (removes the inline
+  overrides, falling back to the `@theme` defaults) when the theme toggle flips to light; a
+  pure-CSS rule (`:root[data-theme="light"] #bg-cycler { display: none; }`) independently
+  hides the image layer itself, so the two mechanisms can't drift out of sync even if one
+  fails.
+- A dark gradient scrim (`.bg-cycler-scrim`, hardcoded `rgba(7,7,11,...)`, not theme-aware,
+  since this whole layer only ever shows in dark theme) sits between the photos and the
+  page content so every existing `.glass` card stays exactly as legible as before.
+- Like the two gallery lightboxes, this component's script uses `define:vars` (to receive
+  the pre-resolved image URLs from `getImage()`), which Astro's router re-executes on every
+  transition; the whole thing is guarded behind `window.__bgCyclerInitialized` for the same
+  reason theirs are. Unlike them, the root `#bg-cycler` element also carries
+  `transition:persist`, so the rotation continues uninterrupted (not reset to scene 0) across
+  a Home ↔ `/resume` navigation, this was deliberate here (an ambient site-wide background
+  should feel continuous), not just a leftover from copying the gallery pattern.
+- `prefers-reduced-motion` stops the rotation interval entirely (scene 0 shown statically)
+  rather than disabling the feature outright, since a single static photo isn't itself a
+  motion concern.
 
 **Contact form posts directly to Formspree** (no backend in this repo). The endpoint is a
 hardcoded constant `FORMSPREE_ENDPOINT` in `Contact.astro`; the submit handler does a

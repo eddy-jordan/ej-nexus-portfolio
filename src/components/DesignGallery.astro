@@ -36,33 +36,30 @@ const lightboxData = gallery.map(({ title, client, type, description, fullSrc })
       for stores I've designed and developed for.
     </p>
 
-    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    <div class="columns-2 sm:columns-3 lg:columns-4 gap-5 space-y-5">
       {gallery.map((piece, i) => (
         <button
           type="button"
-          class="design-thumb block w-full rounded-xl overflow-hidden border border-white/10 group relative"
+          class="design-thumb block w-full break-inside-avoid text-left rounded-xl overflow-hidden border border-white/10 glass group transition-[border-color,box-shadow] duration-300 hover:border-white/25 hover:shadow-[0_12px_40px_-12px_var(--accent-a)]"
           data-index={i}
           data-reveal
-          style={`--reveal-delay: ${i * 90}ms`}
+          style={`--reveal-delay: ${(i % 4) * 90}ms`}
         >
-          <Image
-            src={piece.image}
-            alt={piece.title}
-            widths={[320, 480, 640]}
-            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-            format="webp"
-            loading="lazy"
-            decoding="async"
-            class="w-full h-auto aspect-[4/5] object-cover group-hover:scale-105 transition-transform duration-300"
-          />
-          {/* Literal colors, not the theme-aware ink-N / white tokens: this scrim sits
-              over a flyer image and is intentionally dark in both themes, so its text
-              must stay a fixed light color to keep reading against it. */}
-          <div class="absolute inset-0 bg-gradient-to-t from-ink-950/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
-            <div class="text-left">
-              <p class="font-display font-semibold text-[#f5f5fa] text-sm">{piece.title}</p>
-              <p class="text-xs text-[#9a9ab0]">{piece.client} &middot; {piece.type}</p>
-            </div>
+          <div class="overflow-hidden">
+            <Image
+              src={piece.image}
+              alt={piece.title}
+              widths={[320, 480, 640]}
+              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+              format="webp"
+              loading="lazy"
+              decoding="async"
+              class="w-full h-auto group-hover:scale-105 transition-transform duration-500"
+            />
+          </div>
+          <div class="p-4">
+            <p class="font-display font-semibold text-white text-sm">{piece.title}</p>
+            <p class="text-xs text-ink-400 mt-0.5">{piece.client} &middot; {piece.type}</p>
           </div>
         </button>
       ))}
