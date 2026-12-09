@@ -211,16 +211,21 @@ the light/dark theme uses:
   and `.gradient-text` all repaint on every background change with zero markup edits.
   `BackgroundCycler`'s script sets `--accent-a`/`--accent-b` via `root.style.setProperty(...)`
   (inline style, so it wins over the `@theme` defaults) in lockstep with the image crossfade.
-- The 5 source images are moody/dark by nature, so the whole feature (image layer and accent
-  rotation alike) is **dark-theme only**. A `MutationObserver` on `<html>`'s `data-theme`
-  attribute starts/stops the rotation interval and calls `resetAccent()` (removes the inline
-  overrides, falling back to the `@theme` defaults) when the theme toggle flips to light; a
-  pure-CSS rule (`:root[data-theme="light"] #bg-cycler { display: none; }`) independently
-  hides the image layer itself, so the two mechanisms can't drift out of sync even if one
-  fails.
-- A dark gradient scrim (`.bg-cycler-scrim`, hardcoded `rgba(7,7,11,...)`, not theme-aware,
-  since this whole layer only ever shows in dark theme) sits between the photos and the
-  page content so every existing `.glass` card stays exactly as legible as before.
+- The rotation and accent-matching run in **both themes**, the interval and the
+  `applyAccent`/`showLayer` logic in the script have no theme branching at all, they just
+  always run. The only theme-dependent piece is the scrim (next bullet), which is pure CSS.
+- `.bg-cycler-scrim` sits between the photos and the page content so every existing
+  `.glass` card, and any text that sits directly on the background with no card behind it
+  (Hero's heading/paragraph, a section's eyebrow label and `<h2>`), stays legible. It's a
+  `:root[data-theme="light"]` override pair, not a single fixed color: dark mode's scrim is
+  `rgba(7,7,11,...)` because dark mode's un-carded text is light-colored, light mode's is
+  `rgba(248,247,251,...)` (the same value as `--color-surface`) because light mode's
+  un-carded text is dark-colored. Using the same dark scrim in both themes would put
+  light-mode's dark text on an equally-dark backdrop in exactly those un-carded spots,
+  illegible. The opacity stops (~0.62 to 0.9) are deliberately low enough that the photo
+  reads as a real, fairly visible background rather than a barely-there tint, tuned by
+  checking Hero's un-carded heading/paragraph text against several scenes in both themes
+  before settling on these values, don't lower them further without rechecking that.
 - Like the two gallery lightboxes, this component's script uses `define:vars` (to receive
   the pre-resolved image URLs from `getImage()`), which Astro's router re-executes on every
   transition; the whole thing is guarded behind `window.__bgCyclerInitialized` for the same

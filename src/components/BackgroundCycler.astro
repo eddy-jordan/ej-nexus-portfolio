@@ -35,16 +35,9 @@ const scenes = await Promise.all(
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const root = document.documentElement;
     const intervalMs = 10000;
-    const crossfadeMs = 1500;
     let current = 0;
-    let timer = null;
-
-    function isDark() {
-      return root.getAttribute("data-theme") !== "light";
-    }
 
     function applyAccent(index) {
-      if (!isDark()) return;
       const scene = scenes[index];
       root.style.setProperty("--accent-a", scene.accentA);
       root.style.setProperty("--accent-b", scene.accentB);
@@ -57,48 +50,13 @@ const scenes = await Promise.all(
       applyAccent(index);
     }
 
-    function resetAccent() {
-      root.style.removeProperty("--accent-a");
-      root.style.removeProperty("--accent-b");
-    }
-
     function tick() {
-      if (!isDark()) return; // paused while light theme is active; see theme-change listener
       current = (current + 1) % scenes.length;
       showLayer(current);
     }
 
-    function start() {
-      if (timer || prefersReducedMotion) return;
-      timer = window.setInterval(tick, intervalMs);
-    }
-
-    function stop() {
-      if (timer) {
-        window.clearInterval(timer);
-        timer = null;
-      }
-    }
-
-    // First paint: show scene 0's accent immediately if dark, otherwise leave the
-    // brand default alone. The image layers themselves are hidden entirely via CSS
-    // in light mode (see the stylesheet below), independent of this.
-    if (isDark()) {
-      applyAccent(0);
-      start();
-    }
-
-    // The theme toggle can flip data-theme at any moment; react to it rather than only
-    // checking once at load.
-    new MutationObserver(() => {
-      if (isDark()) {
-        applyAccent(current);
-        start();
-      } else {
-        stop();
-        resetAccent();
-      }
-    }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    applyAccent(0);
+    if (!prefersReducedMotion) window.setInterval(tick, intervalMs);
   }
 </script>
 
@@ -118,23 +76,42 @@ const scenes = await Promise.all(
     transition: opacity 1.5s ease;
   }
 
+  /* Dark-theme scrim: strong enough that dark-mode's light body text, which sits
+     directly on this background in places like Hero (not wrapped in a .glass card),
+     stays readable over the photo underneath. */
   .bg-cycler-scrim {
     position: absolute;
     inset: 0;
     background: linear-gradient(
       to bottom,
-      rgba(7, 7, 11, 0.86),
-      rgba(7, 7, 11, 0.93) 40%,
-      rgba(7, 7, 11, 0.96)
+      rgba(7, 7, 11, 0.62),
+      rgba(7, 7, 11, 0.74) 40%,
+      rgba(7, 7, 11, 0.84)
     );
   }
 
-  /* None of these scenes suit the light theme's bright surface, so the whole layer
-     (and the accent rotation that goes with it, handled in the script above) is
-     dark-theme only; light mode keeps the original clean surface and fixed brand
-     accent. */
-  :root[data-theme="light"] #bg-cycler {
-    display: none;
+  /* Light theme flips body text to dark, so the scrim has to flip too, same photo,
+     same mood, but washed toward the light surface color instead of toward black, or
+     light-mode's dark text would sit on an equally-dark backdrop in those same
+     un-carded spots. */
+  :root[data-theme="light"] .bg-cycler-scrim {
+    background: linear-gradient(
+      to bottom,
+      rgba(248, 247, 251, 0.74),
+      rgba(248, 247, 251, 0.84) 40%,
+      rgba(248, 247, 251, 0.9)
+    );
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme]) .bg-cycler-scrim {
+      background: linear-gradient(
+        to bottom,
+        rgba(248, 247, 251, 0.74),
+        rgba(248, 247, 251, 0.84) 40%,
+        rgba(248, 247, 251, 0.9)
+      );
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
