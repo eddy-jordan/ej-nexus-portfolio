@@ -3,6 +3,7 @@ import { getImage } from "astro:assets";
 import { ClientRouter } from "astro:transitions";
 import "../styles/global.css";
 import ScrollEffects from "../components/ScrollEffects.astro";
+import BackgroundCycler from "../components/BackgroundCycler.astro";
 import ogImageSource from "../assets/og-image.svg";
 
 interface Props {
@@ -112,6 +113,7 @@ const personSchema = {
     <ClientRouter />
   </head>
   <body class="bg-surface text-ink-100 antialiased">
+    <BackgroundCycler />
     <slot />
     <ScrollEffects />
   </body>

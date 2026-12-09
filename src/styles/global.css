@@ -21,9 +21,25 @@
   --color-ink-200: #c4c4d6;
   --color-ink-100: #e8e8f2;
 
-  /* Brand accent, intentionally fixed across both themes. */
-  --color-violet-glow: #8b5cf6;
-  --color-cyan-glow: #22d3ee;
+  /* Dynamic brand accent. Defaults to the original violet->cyan pair; BackgroundCycler
+     overwrites these two on :root (inline style, highest specificity) in sync with the
+     rotating background, in dark theme only. Every accent-colored utility below is
+     defined as a reference to these two variables rather than a literal hex value
+     (the same trick --color-white uses for light/dark, see below), so the whole site's
+     gradient buttons/badges/glows/eyebrow-text follow the rotation automatically with
+     zero component markup changes. */
+  --accent-a: #8b5cf6;
+  --accent-b: #22d3ee;
+
+  --color-violet-glow: var(--accent-a);
+  --color-cyan-glow: var(--accent-b);
+
+  /* Tailwind's own palette tokens, reused as the two gradient stops on every CTA button
+     (`from-violet-500 to-cyan-400`). Every occurrence in this codebase is that one
+     gradient pairing (verified, nothing else depends on Tailwind's actual violet-500/
+     cyan-400 hues), so redefining them here is safe and avoids touching ~10 class lists. */
+  --color-violet-500: var(--accent-a);
+  --color-cyan-400: var(--accent-b);
 
   /* Overridden here (not just in a light-mode block) so every text-white/bg-white/
      border-white/N utility across the site automatically tracks the theme too. */
@@ -77,10 +93,11 @@ body {
 }
 
 .gradient-text {
-  background-image: linear-gradient(90deg, #8b5cf6, #22d3ee);
+  background-image: linear-gradient(90deg, var(--accent-a), var(--accent-b));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  transition: background-image 1s ease;
 }
 
 .bg-grid {

@@ -1,0 +1,145 @@
+---
+import { getImage } from "astro:assets";
+import { backgroundScenes } from "../data/backgrounds";
+
+const imageModules = import.meta.glob<{ default: ImageMetadata }>(
+  "/src/assets/backgrounds/*.jpg",
+  { eager: true }
+);
+
+const scenes = await Promise.all(
+  backgroundScenes.map(async (scene) => {
+    const mod = imageModules[`/src/assets/backgrounds/${scene.file}`];
+    if (!mod) throw new Error(`Missing background asset: ${scene.file}`);
+    const img = await getImage({ src: mod.default, width: 1920, format: "webp", quality: 70 });
+    return { ...scene, src: img.src };
+  })
+);
+---
+
+<div id="bg-cycler" transition:persist aria-hidden="true">
+  {scenes.map((scene, i) => (
+    <div
+      class="bg-cycler-layer"
+      style={`background-image: url(${scene.src}); opacity: ${i === 0 ? 1 : 0};`}
+      data-index={i}
+    />
+  ))}
+  <div class="bg-cycler-scrim" />
+</div>
+
+<script define:vars={{ scenes }}>
+  if (!window.__bgCyclerInitialized) {
+    window.__bgCyclerInitialized = true;
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const root = document.documentElement;
+    const intervalMs = 10000;
+    const crossfadeMs = 1500;
+    let current = 0;
+    let timer = null;
+
+    function isDark() {
+      return root.getAttribute("data-theme") !== "light";
+    }
+
+    function applyAccent(index) {
+      if (!isDark()) return;
+      const scene = scenes[index];
+      root.style.setProperty("--accent-a", scene.accentA);
+      root.style.setProperty("--accent-b", scene.accentB);
+    }
+
+    function showLayer(index) {
+      document.querySelectorAll(".bg-cycler-layer").forEach((el) => {
+        el.style.opacity = Number(el.dataset.index) === index ? "1" : "0";
+      });
+      applyAccent(index);
+    }
+
+    function resetAccent() {
+      root.style.removeProperty("--accent-a");
+      root.style.removeProperty("--accent-b");
+    }
+
+    function tick() {
+      if (!isDark()) return; // paused while light theme is active; see theme-change listener
+      current = (current + 1) % scenes.length;
+      showLayer(current);
+    }
+
+    function start() {
+      if (timer || prefersReducedMotion) return;
+      timer = window.setInterval(tick, intervalMs);
+    }
+
+    function stop() {
+      if (timer) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+    }
+
+    // First paint: show scene 0's accent immediately if dark, otherwise leave the
+    // brand default alone. The image layers themselves are hidden entirely via CSS
+    // in light mode (see the stylesheet below), independent of this.
+    if (isDark()) {
+      applyAccent(0);
+      start();
+    }
+
+    // The theme toggle can flip data-theme at any moment; react to it rather than only
+    // checking once at load.
+    new MutationObserver(() => {
+      if (isDark()) {
+        applyAccent(current);
+        start();
+      } else {
+        stop();
+        resetAccent();
+      }
+    }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  }
+</script>
+
+<style>
+  #bg-cycler {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+  }
+
+  .bg-cycler-layer {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    transition: opacity 1.5s ease;
+  }
+
+  .bg-cycler-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(7, 7, 11, 0.86),
+      rgba(7, 7, 11, 0.93) 40%,
+      rgba(7, 7, 11, 0.96)
+    );
+  }
+
+  /* None of these scenes suit the light theme's bright surface, so the whole layer
+     (and the accent rotation that goes with it, handled in the script above) is
+     dark-theme only; light mode keeps the original clean surface and fixed brand
+     accent. */
+  :root[data-theme="light"] #bg-cycler {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bg-cycler-layer {
+      transition: none;
+    }
+  }
+</style>
