@@ -49,13 +49,14 @@ export const projects: Project[] = [
   {
     slug: "aromallure",
     title: "Aromallure",
-    tagline: "Elegance in a Bottle, a full-stack perfume e-commerce store",
+    tagline: "Elegance in a Bottle, a full-stack perfume e-commerce store with secured payments",
     description:
-      "A freelance client project: a full-stack Django + HTMX + Alpine.js e-commerce storefront processing real customer orders through Mobile Money, with an admin dashboard, cloud image storage, and transactional email. Designed the brand identity, logo, and homepage entrance animation myself, then engineered the backend to serve it.",
+      "What started as a freelance build is now an ongoing role: I'm the IT lead for Aromallure's online store, a full-stack Django + HTMX + Alpine.js e-commerce platform. Since launch I've integrated a secured payment gateway for real-time checkout, on top of the admin dashboard, cloud image storage, and transactional email it shipped with. Designed the brand identity, logo, and homepage entrance animation myself, then engineered the backend to serve it.",
     categories: ["fullstack", "design"],
     stack: ["Django", "HTMX", "Alpine.js", "PostgreSQL", "Cloudinary", "Resend", "Render"],
     highlights: [
-      "Full storefront: catalog, cart, checkout, and order management, processing real orders via Mobile Money integration",
+      "Full storefront: catalog, cart, checkout, and order management",
+      "Secured payment gateway integrated for real-time checkout, added as part of an ongoing IT role for the store",
       "Custom brand identity and logo design, background-removed and composited by hand",
       "Custom admin dashboard, Cloudinary media pipeline, and automated transactional email system",
       "Deployed to production on Render with a custom domain",
