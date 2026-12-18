@@ -237,6 +237,41 @@ the light/dark theme uses:
   rather than disabling the feature outright, since a single static photo isn't itself a
   motion concern.
 
+**`Hero3D.astro` (rendered inside `Hero.astro`, between the CTA buttons and the stat row)
+is the one component in this codebase that uses a real dependency, `three`, rather than
+plain DOM APIs.** It draws a draggable, auto-rotating wireframe icosahedron (a transparent
+core mesh plus a wireframe overlay, two colored point lights) into a `<canvas>`, synced to
+the same `--accent-a`/`--accent-b` custom properties `BackgroundCycler` drives, so the
+object's color follows the current background scene like everything else does. A few things
+matter if you touch it:
+
+- It is **not** marked `transition:persist`, Hero itself doesn't survive navigation (it
+  only exists on the homepage), so the canvas element, and the WebGL context bound to it,
+  get torn down whenever the router navigates away and recreated fresh whenever it navigates
+  back. The script therefore can't use the usual "set up once, re-bind on every
+  `astro:page-load`" pattern the galleries use, every `astro:page-load` has to do a full
+  teardown-then-rebuild: cancel the running `requestAnimationFrame` loop, disconnect the
+  `ResizeObserver`, remove the pointer listeners, and call `renderer.dispose()` on whatever
+  the previous visit created, tracked via a single `window.__hero3dState` object, before
+  constructing a new `THREE.Scene`/`WebGLRenderer` for the new canvas. Skipping this would
+  leak a running render loop (and its WebGL context) every time the component unmounts.
+  `teardown()` also runs on `astro:before-swap` (not just defensively at the top of `init()`),
+  so the old loop stops before the old canvas is even removed from the DOM, not after.
+- Drag-to-rotate is hand-rolled with Pointer Events (`pointerdown`/`pointermove`/`pointerup`,
+  plus `setPointerCapture` so the drag keeps tracking even if the cursor leaves the canvas),
+  not `three/examples/jsm/controls/OrbitControls`, to avoid pulling in Three's examples
+  tree for something this simple. Releasing the drag leaves the object's last angular
+  velocity in place and lets it decay (`* 0.97` per frame), then eases back into the idle
+  auto-rotation speed, rather than snapping to a stop.
+- The accent color sync sets a *target* color from the CSS custom properties every 500ms
+  and `lerp`s the actual material/light colors toward it a little every frame, rather than
+  snapping the color once per read. Snapping would make the object's color jump instantly
+  in lockstep with the 500ms poll instead of drifting smoothly the way `BackgroundCycler`'s
+  own CSS-transitioned accent usage does elsewhere (`.gradient-text`, buttons).
+- `prefers-reduced-motion` stops the idle auto-rotation (velocity decays to zero and stays
+  there) but still allows drag, same philosophy as the rest of the site: kill ambient motion,
+  keep motion the user directly asked for.
+
 **Contact form posts directly to Formspree** (no backend in this repo). The endpoint is a
 hardcoded constant `FORMSPREE_ENDPOINT` in `Contact.astro`; the submit handler does a
 `fetch()` and falls back to an inline message if the endpoint still contains the

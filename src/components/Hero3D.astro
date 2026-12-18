@@ -1,0 +1,186 @@
+---
+---
+
+<div class="mt-14 flex flex-col items-center" data-reveal>
+  <div class="relative w-full max-w-[22rem] aspect-square" id="hero3d-stage">
+    <canvas id="hero3d-canvas" class="block w-full h-full touch-none cursor-grab active:cursor-grabbing"></canvas>
+  </div>
+  <p class="mt-3 text-xs text-ink-400 tracking-wide">Drag to rotate</p>
+</div>
+
+<script>
+  import * as THREE from "three";
+
+  interface Hero3DState {
+    renderer: THREE.WebGLRenderer;
+    frameId: number;
+    resizeObserver: ResizeObserver;
+    pointerCleanup: () => void;
+  }
+
+  declare global {
+    interface Window {
+      __hero3dState?: Hero3DState;
+    }
+  }
+
+  function teardown() {
+    const state = window.__hero3dState;
+    if (!state) return;
+    cancelAnimationFrame(state.frameId);
+    state.resizeObserver.disconnect();
+    state.pointerCleanup();
+    state.renderer.dispose();
+    window.__hero3dState = undefined;
+  }
+
+  function readAccentColors() {
+    const styles = getComputedStyle(document.documentElement);
+    const a = styles.getPropertyValue("--accent-a").trim() || "#8b5cf6";
+    const b = styles.getPropertyValue("--accent-b").trim() || "#22d3ee";
+    return { a: new THREE.Color(a), b: new THREE.Color(b) };
+  }
+
+  function init() {
+    teardown();
+
+    const canvas = document.getElementById("hero3d-canvas") as HTMLCanvasElement | null;
+    const stage = document.getElementById("hero3d-stage");
+    if (!canvas || !stage) return;
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+    camera.position.set(0, 0, 5.2);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const group = new THREE.Group();
+    scene.add(group);
+
+    const { a: accentA, b: accentB } = readAccentColors();
+
+    const coreGeometry = new THREE.IcosahedronGeometry(1.3, 1);
+    const coreMaterial = new THREE.MeshStandardMaterial({
+      color: accentA,
+      roughness: 0.25,
+      metalness: 0.4,
+      transparent: true,
+      opacity: 0.22,
+    });
+    const core = new THREE.Mesh(coreGeometry, coreMaterial);
+    group.add(core);
+
+    const wireGeometry = new THREE.IcosahedronGeometry(1.32, 1);
+    const wireMaterial = new THREE.MeshBasicMaterial({ color: accentB, wireframe: true, transparent: true, opacity: 0.85 });
+    const wire = new THREE.Mesh(wireGeometry, wireMaterial);
+    group.add(wire);
+
+    const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+    scene.add(ambient);
+
+    const lightA = new THREE.PointLight(accentA, 18, 12);
+    lightA.position.set(3, 2, 3);
+    scene.add(lightA);
+
+    const lightB = new THREE.PointLight(accentB, 14, 12);
+    lightB.position.set(-3, -2, 2);
+    scene.add(lightB);
+
+    function resize() {
+      const { clientWidth, clientHeight } = stage!;
+      if (clientWidth === 0 || clientHeight === 0) return;
+      renderer.setSize(clientWidth, clientHeight, false);
+      camera.aspect = clientWidth / clientHeight;
+      camera.updateProjectionMatrix();
+    }
+
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(stage);
+    resize();
+
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let velocityX = 0.0025;
+    let velocityY = 0;
+
+    function pointerDown(e: PointerEvent) {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      canvas!.setPointerCapture(e.pointerId);
+    }
+    function pointerMove(e: PointerEvent) {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      velocityX = dx * 0.005;
+      velocityY = dy * 0.005;
+      group.rotation.y += velocityX;
+      group.rotation.x += velocityY;
+    }
+    function pointerUp(e: PointerEvent) {
+      dragging = false;
+      canvas!.releasePointerCapture(e.pointerId);
+    }
+
+    canvas.addEventListener("pointerdown", pointerDown);
+    canvas.addEventListener("pointermove", pointerMove);
+    canvas.addEventListener("pointerup", pointerUp);
+    canvas.addEventListener("pointerleave", pointerUp);
+
+    function pointerCleanup() {
+      canvas!.removeEventListener("pointerdown", pointerDown);
+      canvas!.removeEventListener("pointermove", pointerMove);
+      canvas!.removeEventListener("pointerup", pointerUp);
+      canvas!.removeEventListener("pointerleave", pointerUp);
+    }
+
+    let lastColorRead = 0;
+    let targetA = accentA.clone();
+    let targetB = accentB.clone();
+
+    function animate(now: number) {
+      const frameId = requestAnimationFrame(animate);
+      window.__hero3dState!.frameId = frameId;
+
+      if (!dragging) {
+        group.rotation.y += velocityX;
+        group.rotation.x += velocityY;
+        velocityX *= 0.97;
+        velocityY *= 0.97;
+        if (!prefersReducedMotion && Math.abs(velocityX) < 0.0012) {
+          velocityX = 0.0022;
+        }
+      }
+
+      if (now - lastColorRead > 500) {
+        lastColorRead = now;
+        const { a, b } = readAccentColors();
+        targetA = a;
+        targetB = b;
+      }
+      coreMaterial.color.lerp(targetA, 0.04);
+      lightA.color.lerp(targetA, 0.04);
+      wireMaterial.color.lerp(targetB, 0.04);
+      lightB.color.lerp(targetB, 0.04);
+
+      renderer.render(scene, camera);
+    }
+
+    window.__hero3dState = {
+      renderer,
+      frameId: requestAnimationFrame(animate),
+      resizeObserver,
+      pointerCleanup,
+    };
+  }
+
+  document.addEventListener("astro:page-load", init);
+  document.addEventListener("astro:before-swap", teardown);
+</script>
