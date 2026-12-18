@@ -102,6 +102,25 @@ export const projects: Project[] = [
     accent: "from-rose-500 to-pink-400",
   },
   {
+    slug: "thefacialmask-store",
+    title: "The Facial Mask Store",
+    tagline: "Skincare, beauty, and cosmetics e-commerce with WhatsApp-only ordering",
+    description:
+      "A production e-commerce site for a skincare, beauty, and cosmetics retailer in Accra, built with Next.js and Payload CMS. Checkout is WhatsApp ordering rather than online payment, since the business doesn't take online payments, so the flow is built around a cart that hands off cleanly into a WhatsApp chat. The owner manages her own product catalog and orders herself through the Payload admin, no developer needed for day-to-day updates.",
+    categories: ["fullstack"],
+    stack: ["Next.js", "Payload CMS", "PostgreSQL (Neon)", "Cloudinary", "Netlify"],
+    highlights: [
+      "Next.js storefront backed by Payload CMS, the client manages products and orders herself via the admin panel",
+      "WhatsApp-only ordering flow built in place of online payment checkout",
+      "Pink brand theme matched to the client's own logo, with a short animated logo intro on page load",
+      "Product photography served through a custom Cloudinary storage adapter",
+      "Deployed on Netlify with a custom domain and a Neon Postgres database",
+    ],
+    liveUrl: "https://thefacialmaskstoregh.com/",
+    repoUrl: "https://github.com/eddy-jordan/facialmask",
+    accent: "from-pink-500 to-fuchsia-300",
+  },
+  {
     slug: "diabetes-risk-predictor",
     title: "Diabetes Risk Predictor",
     tagline: "Full-stack ML app predicting diabetes risk from clinical data",
