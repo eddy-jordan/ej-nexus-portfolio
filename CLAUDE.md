@@ -23,7 +23,7 @@ There is no test suite or linter configured in this project.
 
 **Single-page site, component-per-section.** `src/pages/index.astro` assembles the entire
 homepage by importing and stacking section components from `src/components/` in order
-(Header, Hero, About, Skills, Projects, DesignGallery, ArtGallery, Resume, Contact,
+(Header, RibbonHero, Hero, About, Skills, Projects, DesignGallery, ArtGallery, Resume, Contact,
 Footer). Each section component owns its own `id` (e.g. `id="projects"`) that the nav bar
 scrolls to. There's a second real page, `src/pages/resume.astro`, which reuses
 `Header`/`Footer` and renders the full CV inline.
@@ -271,6 +271,66 @@ matter if you touch it:
 - `prefers-reduced-motion` stops the idle auto-rotation (velocity decays to zero and stays
   there) but still allows drag, same philosophy as the rest of the site: kill ambient motion,
   keep motion the user directly asked for.
+
+**`RibbonHero.astro` (rendered in `index.astro` before `Hero`, homepage only) is a 900vh
+scroll-driven intro: a two-line headline slides across in opposite directions while a
+ribbon of this portfolio's own project screenshots spirals through 3D space on a fixed
+rail, wraps around the viewport edge, and lands card-by-card into a calm 3x2 grid.** Scroll
+progress (0 to 1, smoothed with `p += (target - p) * .09` each frame) drives every value in
+it, text position, ribbon position, grid-landing, opacity fades, all as proportions of that
+one number, so scrolling back reverses the whole thing perfectly. A few things matter if you
+touch it:
+
+- The card images are plain files in `public/ribbon/*.jpg`, **not** run through
+  `astro:assets`. This is a deliberate exception to the image-pipeline rule used for
+  `art.ts`/`design.ts`: those feed Astro's `<Image>` component for responsive `<img>` markup,
+  these feed `new THREE.Texture(img)` WebGL textures instead, a concern `astro:assets`
+  doesn't serve. Paths are still built from `BASE_URL` (`${BASE}ribbon/${file}`), same as any
+  other asset reference. `src/data/ribbon.ts` maps each card to a project slug, title, and
+  filename, first 6 land in the grid, last 2 (`loan-approval-predictor`,
+  `house-price-prediction`) only ever appear on the ribbon, matching the split this
+  component's source choreography was built around. Seven of the eight are real screenshots
+  of this portfolio's own live project URLs; `house-price-prediction` has no deployed demo,
+  so its card is a generated gradient/title placeholder (`scripts/gen-ribbon-placeholder.mjs`,
+  rasterized with `sharp`, which is already a transitive dependency via Astro's image
+  pipeline) rather than a screenshot.
+- Like `Hero3D`, this component only exists on the homepage and is not `transition:persist`,
+  so it follows the same full teardown-then-rebuild pattern on every `astro:page-load`
+  (cancel the RAF loop, remove the scroll/resize/pointer listeners, `renderer.dispose()`)
+  tracked through a single `window.__ribbonHeroState`, rather than the galleries'
+  "set up once, re-bind" pattern. Verified directly: a single canvas and an advancing RAF id
+  survive a Home → `/resume` → Home round trip with nothing left running underneath.
+- Card data reaches the client script through a `data-cards={JSON.stringify(...)}` attribute
+  on the canvas, not `define:vars`, because this script needs `import * as THREE from
+  "three"` and a `define:vars` script is forced inline in a way that doesn't reliably support
+  bundling npm imports, the same reasoning `Hero3D` already uses a plain `<script>` for.
+- The card shader's thin edge highlight is tinted via an `edgeColor` uniform lerped toward
+  `--accent-a` every frame (same 500ms-poll-then-lerp pattern as `Hero3D`'s material color),
+  tying this component into the same accent system `BackgroundCycler` drives, rather than
+  the fixed white edge the source choreography used.
+- The stage's own backdrop is a hardcoded near-black (`#0a0a0b`) **regardless of the site's
+  light/dark toggle**, and its headline/caption/chrome text colors are fixed hex values, not
+  the theme's invertible tokens. This is a deliberate, scoped exception (same category as
+  `ArtGallery`'s fixed overlay hex or the CTA gradient's fixed `ink-950`): this section is a
+  quiet, high-contrast title sequence, not themed site content, and switching it to a light
+  backdrop would undermine the whole point of the glowing ribbon cards. Toggling light/dark
+  while scrolled into this section changes the header chrome and the rest of the page, but
+  not this section itself.
+- `prefers-reduced-motion` skips the scroll-jacking choreography entirely rather than just
+  freezing it mid-animation: `#rb-track` collapses to `height: auto` (no 900vh of dead
+  scroll) and the script poses the first `cols * rows` cards directly into their resting grid
+  coordinates (`poseGrid(c, 1)`) and renders one static frame, image `load` handlers still
+  trigger a one-off re-render each so a slow-loading screenshot doesn't stay stuck on its
+  placeholder forever (the normal path doesn't need this, its RAF loop repaints every frame
+  regardless). `p` is pinned to `1` in this mode so the hover-to-project-link pill (gated on
+  `p > .86`) still works against the static grid.
+- Hovering a landed grid card past `p > .86` shows an ink pill with the project's title
+  (same as the source choreography); clicking it additionally navigates to that project's
+  `#${slug}` anchor in the Projects section, a small enhancement over the original's purely
+  decorative hover.
+- The top-right "MENU" pill opens the existing `CommandPalette` (`#cmdk-trigger`) rather
+  than being decorative chrome, "LET'S TALK" and "VIEW PROJECTS" are plain anchors to
+  `#contact` / `#projects`.
 
 **Contact form posts directly to Formspree** (no backend in this repo). The endpoint is a
 hardcoded constant `FORMSPREE_ENDPOINT` in `Contact.astro`; the submit handler does a

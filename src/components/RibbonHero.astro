@@ -1,0 +1,728 @@
+---
+import { ribbonCards } from "../data/ribbon";
+
+const BASE = import.meta.env.BASE_URL;
+const cardsForClient = ribbonCards.map((c) => ({
+  slug: c.slug,
+  title: c.title,
+  src: `${BASE}ribbon/${c.file}`,
+}));
+---
+
+<div id="rb-track">
+  <section class="rb-stage" id="rb-stage">
+    <h1 class="sr-only">Code meets canvas</h1>
+    <div class="rb-hl" id="rb-l1" aria-hidden="true"><span>CODE MEETS</span></div>
+    <div class="rb-hl" id="rb-l2" aria-hidden="true"><span>CANVAS</span></div>
+    <div id="rb-cap">Models, platforms, and brand work, built and shared as they ship.</div>
+    <div id="rb-glow"></div>
+    <div id="rb-cross"><i>+</i></div>
+    <div id="rb-rule"></div>
+    <canvas id="rb-gl" data-cards={JSON.stringify(cardsForClient)}></canvas>
+    <div id="rb-hint">SCROLL TO EXPLORE &nbsp;&darr;</div>
+
+    <header class="rb-top">
+      <div class="rb-logo">ej<span class="gradient-text">_nexus</span></div>
+      <div id="rb-pager"><span>&larr;</span><span>&rarr;</span></div>
+      <nav class="rb-acts">
+        <a href="#contact"><i></i>LET'S TALK</a>
+        <a href="#" id="rb-menu">MENU<b></b></a>
+      </nav>
+    </header>
+
+    <footer class="rb-bot">
+      <p>Production ML systems, full-stack platforms, and brand design, each shipped end-to-end and documented here.</p>
+      <div class="rb-mid">MACHINE LEARNING<s>/</s>FULL-STACK<s>/</s>DESIGN<s>/</s>ART</div>
+      <a class="rb-r" href="#projects">VIEW PROJECTS</a>
+    </footer>
+
+    <div id="rb-name"></div>
+  </section>
+</div>
+
+<style>
+  #rb-track {
+    height: 900vh;
+    position: relative;
+  }
+
+  .rb-stage {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+    /* Deliberately a fixed near-black backdrop regardless of the site's light/dark
+       toggle, this intro is a quiet, high-contrast title sequence (same spirit as the
+       fixed CTA gradient / ArtGallery's fixed overlay hex), not themed site content. */
+    background: #0a0a0b;
+    --rb-ink: #f4f1ea;
+    --rb-mid: #8d8b86;
+    --rb-line: rgba(244, 241, 234, 0.14);
+    color: var(--rb-ink);
+    font-family: var(--font-sans);
+  }
+
+  .rb-hl {
+    position: absolute;
+    left: 0;
+    right: 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(40px, 6.7vw, 130px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    text-align: center;
+    will-change: transform;
+  }
+  #rb-l1 { top: calc(50% - 0.98em); }
+  #rb-l2 { top: calc(50% + 0.03em); }
+  #rb-l1 span, #rb-l2 span { display: inline-block; }
+  #rb-l1 span { margin-right: 15vw; }
+  #rb-l2 span { margin-left: 15vw; background: linear-gradient(90deg, var(--accent-a), var(--accent-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  #rb-cap {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 15em;
+    text-align: center;
+    font-size: clamp(9px, 0.74vw, 13px);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--rb-ink);
+  }
+
+  #rb-gl {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  .rb-top {
+    position: absolute;
+    left: 32px;
+    right: 32px;
+    top: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  #rb-pager {
+    display: flex;
+    margin-left: 28px;
+    pointer-events: auto;
+  }
+  #rb-pager span {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 50px;
+    border: 1px solid var(--rb-line);
+    border-top: 0;
+    margin-left: -1px;
+    font: 400 11px var(--font-sans);
+    color: var(--rb-mid);
+  }
+  #rb-glow {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 42%;
+    background: linear-gradient(rgba(244, 241, 234, 0.1), rgba(244, 241, 234, 0));
+  }
+  #rb-cross {
+    position: absolute;
+    left: 32px;
+    right: 32px;
+    top: 37.5%;
+    height: 1px;
+    background: var(--rb-line);
+  }
+  #rb-cross i {
+    position: absolute;
+    left: 50%;
+    top: -0.62em;
+    margin-left: -0.3em;
+    font: 400 13px var(--font-sans);
+    color: var(--rb-mid);
+    background: #0a0a0b;
+    padding: 0 0.3em;
+    line-height: 1.2;
+  }
+  .rb-logo {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 19px;
+    letter-spacing: 0.04em;
+  }
+  .rb-acts {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    pointer-events: auto;
+  }
+  .rb-acts a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 32px;
+    padding: 0 15px;
+    border: 1px solid rgba(244, 241, 234, 0.55);
+    border-radius: 99px;
+    color: var(--rb-ink);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    transition: background 0.2s, color 0.2s;
+  }
+  .rb-acts a:hover { background: var(--rb-ink); color: #0a0a0b; }
+  .rb-acts a i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .rb-acts a b { display: block; width: 13px; height: 7px; border-top: 1px solid currentColor; border-bottom: 1px solid currentColor; }
+
+  #rb-hint {
+    position: absolute;
+    left: 50%;
+    top: 33px;
+    transform: translateX(-50%);
+    font: 400 11.5px var(--font-sans);
+    letter-spacing: 0.06em;
+    color: var(--rb-ink);
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--rb-line);
+  }
+
+  .rb-bot {
+    position: absolute;
+    left: 32px;
+    right: 32px;
+    bottom: 26px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: end;
+    font-size: 12.5px;
+    line-height: 1.35;
+    pointer-events: none;
+  }
+  .rb-bot p { color: var(--rb-ink); max-width: 21em; }
+  .rb-mid { font: 400 11.5px var(--font-sans); letter-spacing: 0.06em; white-space: nowrap; }
+  .rb-mid s { text-decoration: none; color: var(--rb-mid); margin: 0 0.9em; }
+  .rb-r {
+    justify-self: end;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font: 400 11.5px var(--font-sans);
+    letter-spacing: 0.06em;
+    color: var(--rb-ink);
+    text-decoration: none;
+    pointer-events: auto;
+  }
+  .rb-r:after { content: ""; width: 22px; height: 1px; background: var(--rb-ink); }
+
+  #rb-rule {
+    position: absolute;
+    left: 3.5vw;
+    right: 3.5vw;
+    top: 50%;
+    height: 1px;
+    background: var(--rb-line);
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+  #rb-name {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 6px 11px;
+    background: var(--rb-ink);
+    color: #0a0a0b;
+    border-radius: 99px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.16s;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 760px) {
+    .rb-top { left: 18px; right: 18px; top: 18px; }
+    .rb-bot { left: 18px; right: 18px; bottom: 18px; grid-template-columns: 1fr auto; }
+    .rb-mid { display: none; }
+    #rb-hint, #rb-pager { display: none; }
+    .rb-bot p { max-width: 17em; font-size: 11px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #rb-track { height: auto; }
+    .rb-stage { position: relative; height: 100vh; }
+  }
+</style>
+
+<script>
+  import * as THREE from "three";
+
+  const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+  const ease = (t: number) => t * t * (3 - 2 * t);
+  const out = (t: number) => 1 - (1 - t) ** 3;
+  const span = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
+
+  interface RibbonCardData {
+    slug: string;
+    title: string;
+    src: string;
+  }
+
+  interface RibbonState {
+    renderer: THREE.WebGLRenderer;
+    frameId: number;
+    scrollHandler: () => void;
+    resizeHandler: () => void;
+    pointerHandler: (e: PointerEvent) => void;
+    menuHandler: (e: Event) => void;
+    nameClickHandler: () => void;
+  }
+
+  declare global {
+    interface Window {
+      __ribbonHeroState?: RibbonState;
+    }
+  }
+
+  function teardown() {
+    const state = window.__ribbonHeroState;
+    if (!state) return;
+    cancelAnimationFrame(state.frameId);
+    window.removeEventListener("scroll", state.scrollHandler);
+    window.removeEventListener("resize", state.resizeHandler);
+    document.getElementById("rb-stage")?.removeEventListener("pointermove", state.pointerHandler);
+    document.getElementById("rb-menu")?.removeEventListener("click", state.menuHandler);
+    document.getElementById("rb-name")?.removeEventListener("click", state.nameClickHandler);
+    state.renderer.dispose();
+    window.__ribbonHeroState = undefined;
+  }
+
+  function readAccent() {
+    const styles = getComputedStyle(document.documentElement);
+    const a = styles.getPropertyValue("--accent-a").trim() || "#8b5cf6";
+    const b = styles.getPropertyValue("--accent-b").trim() || "#22d3ee";
+    return { a: new THREE.Color(a), b: new THREE.Color(b) };
+  }
+
+  function $(id: string) {
+    return document.getElementById(id);
+  }
+
+  function init() {
+    teardown();
+
+    const canvas = $("rb-gl") as HTMLCanvasElement | null;
+    const stage = $("rb-stage");
+    const track = $("rb-track");
+    if (!canvas || !stage || !track) return;
+
+    const WORK: RibbonCardData[] = JSON.parse(canvas.dataset.cards ?? "[]");
+    if (WORK.length === 0) return;
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setClearColor(0, 0);
+    const scene = new THREE.Scene();
+    const FOV = 35;
+    const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
+
+    /* ---------- ribbon path ---------- */
+    let path: THREE.CatmullRomCurve3;
+    let PATH_L = 1;
+    const SAMPLES = 1200;
+    const pathP: THREE.Vector3[] = [];
+    const pathT: THREE.Vector3[] = [];
+    const PH0 = -1.5;
+    const PH1 = Math.PI * 2 + 1.35;
+
+    function buildPath() {
+      const pts: THREE.Vector3[] = [];
+      for (let i = 0; i <= 160; i++) {
+        const t = i / 160;
+        const ph = mix(PH0, PH1, t);
+        const cs = Math.cos(ph);
+        const u = 2 * t - 1;
+        const depth = cs > 0 ? 7.6 + 16.4 * cs ** 0.9 : 7.6 + 2.2 * cs;
+        const edge = 0.84 + 0.5 * span(0.14 - t, 0, 0.14) + 0.8 * span(t, 0.84, 1);
+        pts.push(
+          new THREE.Vector3(
+            edge * Math.sin(ph) * depth * 0.561,
+            0.5 * Math.sign(u) * Math.abs(u) ** 1.4 * depth * 0.63,
+            -depth
+          )
+        );
+      }
+      path = new THREE.CatmullRomCurve3(pts, false, "centripetal");
+      path.arcLengthDivisions = 1500;
+      PATH_L = path.getLength();
+      pathP.length = 0;
+      pathT.length = 0;
+      for (let i = 0; i <= SAMPLES; i++) {
+        const u = i / SAMPLES;
+        pathP.push(path.getPointAt(u));
+        pathT.push(path.getTangentAt(u));
+      }
+    }
+
+    function at(s: number, op: THREE.Vector3, ot: THREE.Vector3) {
+      const f = clamp(s / PATH_L) * SAMPLES;
+      const i = Math.min(SAMPLES - 1, Math.floor(f));
+      const k = f - i;
+      op.lerpVectors(pathP[i], pathP[i + 1], k);
+      ot.lerpVectors(pathT[i], pathT[i + 1], k).normalize();
+    }
+
+    /* ---------- cards ---------- */
+    const CARD_W = 2.1;
+    const CARD_H = 1.32;
+    const GAP = 0.03;
+    const STEP = CARD_W + GAP;
+    const NX = 28;
+    const NY = 3;
+
+    const vs = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+    const fs = `uniform sampler2D map;uniform vec2 cover;uniform float aspect,ready,radius;uniform vec3 edgeColor;varying vec2 vUv;
+void main(){
+  vec2 q=(abs(vUv-.5)-.5)*vec2(aspect,1.)+radius;
+  float d=length(max(q,0.))+min(max(q.x,q.y),0.)-radius;
+  float px=fwidth(d),a=1.-smoothstep(-px,px,d);
+  if(a<.01)discard;
+  vec2 uv=vUv;if(!gl_FrontFacing)uv.x=1.-uv.x;
+  vec3 c=mix(vec3(.075),texture2D(map,(uv-.5)*cover+.5).rgb,ready);
+  float edge=smoothstep(-.012-px,-.012,d);
+  gl_FragColor=vec4(mix(c,edgeColor,edge*.22),a);
+}`;
+
+    const { a: accentA, b: accentB } = readAccent();
+
+    interface Card {
+      i: number;
+      title: string;
+      slug: string;
+      geo: THREE.PlaneGeometry;
+      mat: THREE.ShaderMaterial;
+      mesh: THREE.Mesh;
+      rect: { x: number; y: number; w: number; h: number; vw: number; vh: number; c: number; r: number } | null;
+    }
+
+    const cards: Card[] = WORK.map((w, i) => {
+      const img = new Image();
+      img.src = w.src;
+      const tex = new THREE.Texture(img);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.generateMipmaps = false;
+      const geo = new THREE.PlaneGeometry(1, 1, NX, NY);
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: vs,
+        fragmentShader: fs,
+        transparent: true,
+        side: THREE.DoubleSide,
+        uniforms: {
+          map: { value: tex },
+          cover: { value: new THREE.Vector2(1, 1) },
+          aspect: { value: CARD_W / CARD_H },
+          ready: { value: 0 },
+          radius: { value: 0.018 },
+          edgeColor: { value: accentA.clone() },
+        },
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+      img.addEventListener("load", () => {
+        tex.needsUpdate = true;
+        const va = img.naturalWidth / img.naturalHeight;
+        const ca = CARD_W / CARD_H;
+        mat.uniforms.cover.value.set(va > ca ? ca / va : 1, va > ca ? 1 : va / ca);
+        mat.uniforms.ready.value = 1;
+        // The RAF loop picks this up on its own next frame; the reduced-motion path
+        // renders once up front and never loops, so it needs a nudge per image load.
+        if (prefersReducedMotion) renderer.render(scene, camera);
+      });
+      return { i, title: w.title, slug: w.slug, geo, mat, mesh, rect: null };
+    });
+
+    /* ---------- layout ---------- */
+    const GZ = 8;
+    let W = 1,
+      H = 1,
+      asp = 1,
+      cols = 3,
+      rows = 2,
+      tanH = 0.3153;
+
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      asp = W / H;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(W, H, false);
+      camera.aspect = asp;
+      camera.fov = asp < 16 / 9 ? (Math.atan(0.561 / asp) * 360) / Math.PI : FOV;
+      camera.updateProjectionMatrix();
+      tanH = Math.tan((camera.fov * Math.PI) / 360);
+      cols = asp < 0.9 ? 2 : 3;
+      rows = asp < 0.9 ? 3 : 2;
+    }
+
+    function grid(i: number) {
+      const vh = 2 * GZ * tanH;
+      const vw = vh * asp;
+      const gw = vw * (cols === 3 ? 0.74 : 0.88);
+      const gap = gw * 0.017;
+      const cw = (gw - gap * (cols - 1)) / cols;
+      const ch = cw / (CARD_W / CARD_H);
+      const gh = ch * rows + gap * 1.6 * (rows - 1);
+      const c = i % cols;
+      const r = Math.floor(i / cols);
+      return {
+        x: -gw / 2 + cw / 2 + c * (cw + gap),
+        y: gh / 2 - ch / 2 - r * (ch + gap * 1.6),
+        w: cw,
+        h: ch,
+        vw,
+        vh,
+        c,
+        r,
+      };
+    }
+
+    /* ---------- scroll ---------- */
+    let target = 0;
+    let p = 0;
+
+    function readScroll() {
+      target = clamp(window.scrollY / (track!.offsetHeight - window.innerHeight));
+    }
+
+    /* ---------- pose ---------- */
+    const op = new THREE.Vector3();
+    const ot = new THREE.Vector3();
+    const up = new THREE.Vector3();
+    const Y = new THREE.Vector3(0, 1, 0);
+    const vp = new THREE.Vector3();
+
+    function poseRibbon(c: Card, head: number) {
+      const pos = c.geo.attributes.position;
+      const centre = head - c.i * STEP;
+      for (let iy = 0; iy <= NY; iy++)
+        for (let ix = 0; ix <= NX; ix++) {
+          const k = iy * (NX + 1) + ix;
+          const lu = ix / NX - 0.5;
+          const lv = 0.5 - iy / NY;
+          at(centre + lu * CARD_W, op, ot);
+          up.copy(Y).addScaledVector(ot, -Y.dot(ot)).normalize();
+          vp.copy(op).addScaledVector(up, lv * CARD_H);
+          pos.setXYZ(k, vp.x, vp.y, vp.z);
+        }
+      pos.needsUpdate = true;
+    }
+
+    function poseGrid(c: Card, q: number) {
+      const g = grid(c.i);
+      const pos = c.geo.attributes.position;
+      const dx = (g.c - (cols - 1) / 2) * 1.2;
+      const dy = g.r < rows / 2 ? 1 : -1;
+      const ox = dx * g.vw * 0.62 * (1 - q);
+      const oy = dy * g.vh * (g.c === 1 ? 0.95 : 0.34) * (1 - q);
+      const tilt = (1 - q) * 0.22 * (g.c - 1 || 0.5) * dy;
+      const cs = Math.cos(tilt);
+      const sn = Math.sin(tilt);
+      for (let iy = 0; iy <= NY; iy++)
+        for (let ix = 0; ix <= NX; ix++) {
+          const k = iy * (NX + 1) + ix;
+          const x = (ix / NX - 0.5) * g.w;
+          const y = (0.5 - iy / NY) * g.h;
+          pos.setXYZ(
+            k,
+            g.x + ox + x * cs - y * sn,
+            g.y + oy + x * sn + y * cs,
+            -GZ - (1 - q) * 0.6 * Math.sin((ix / NX) * Math.PI)
+          );
+        }
+      pos.needsUpdate = true;
+      c.rect = g;
+    }
+
+    const RIB_A = 0.14;
+    const RIB_B = 0.63;
+    let lastColorRead = 0;
+    let targetA = accentA.clone();
+    let targetB = accentB.clone();
+
+    function render() {
+      const pp = p;
+      const rise = 1 - out(span(pp, 0, 0.12));
+      const run = mix(-50, 76, span(pp, 0, 0.58));
+      $("rb-l1")!.style.transform = `translate3d(${run}vw,${rise * 34}vh,0)`;
+      $("rb-l2")!.style.transform = `translate3d(${-run}vw,${rise * 34}vh,0)`;
+      const capA = 1 - span(pp, 0.52, 0.57);
+      $("rb-cap")!.style.opacity = String(capA);
+      $("rb-cap")!.style.transform = `translate(-50%,calc(-50% + ${rise * 34}vh))`;
+      const intro = 1 - span(pp, 0, 0.05);
+      for (const id of ["rb-hint", "rb-pager", "rb-cross", "rb-glow"]) {
+        const el = $(id);
+        if (el) el.style.opacity = String(intro);
+      }
+      $("rb-rule")!.style.transform = `scaleX(${ease(span(pp, 0.72, 0.86))})`;
+
+      const pr = span(pp, RIB_A, RIB_B);
+      const head = mix(0, PATH_L + cards.length * STEP, pr);
+      for (const c of cards) {
+        const s = head - c.i * STEP;
+        const end = PATH_L - CARD_W;
+        if (s < end) {
+          c.mesh.visible = s > CARD_W;
+          c.rect = null;
+          if (c.mesh.visible) poseRibbon(c, head);
+        } else if (c.i < cols * rows) {
+          const st = mix(RIB_A, RIB_B, (end + c.i * STEP) / (PATH_L + cards.length * STEP));
+          const q = out(span(pp, st, st + 0.13));
+          c.mesh.visible = q > 0.001;
+          if (c.mesh.visible) poseGrid(c, q);
+        } else {
+          c.mesh.visible = false;
+          c.rect = null;
+        }
+      }
+      renderer.render(scene, camera);
+    }
+
+    function animate(now: number) {
+      const frameId = requestAnimationFrame(animate);
+      window.__ribbonHeroState!.frameId = frameId;
+
+      p += (target - p) * 0.09;
+      if (Math.abs(target - p) < 0.00005) p = target;
+
+      if (now - lastColorRead > 500) {
+        lastColorRead = now;
+        const { a, b } = readAccent();
+        targetA = a;
+        targetB = b;
+      }
+      for (const c of cards) c.mat.uniforms.edgeColor.value.lerp(targetA, 0.04);
+
+      render();
+    }
+
+    /* ---------- hover ---------- */
+    const nameEl = $("rb-name")!;
+    function pointerHandler(e: PointerEvent) {
+      let hit: Card | null = null;
+      if (p > 0.86) {
+        const nx = e.clientX / W - 0.5;
+        const ny = 0.5 - e.clientY / H;
+        for (const c of cards) {
+          const g = c.rect;
+          if (!g) continue;
+          const x = nx * g.vw;
+          const y = ny * g.vh;
+          if (Math.abs(x - g.x) < g.w / 2 && Math.abs(y - g.y) < g.h / 2) hit = c;
+        }
+      }
+      nameEl.style.opacity = hit ? "1" : "0";
+      nameEl.style.pointerEvents = hit ? "auto" : "none";
+      nameEl.style.cursor = hit ? "pointer" : "default";
+      if (hit) {
+        nameEl.textContent = hit.title;
+        nameEl.style.transform = `translate(${e.clientX + 14}px,${e.clientY + 16}px)`;
+        nameEl.dataset.slug = hit.slug;
+      }
+    }
+
+    function menuHandler(e: Event) {
+      e.preventDefault();
+      (document.getElementById("cmdk-trigger") as HTMLButtonElement | null)?.click();
+    }
+
+    function nameClickHandler() {
+      const slug = nameEl.dataset.slug;
+      if (slug) window.location.hash = slug;
+    }
+
+    if (prefersReducedMotion) {
+      // No scroll-jacking, no path/ribbon: land the first cols*rows cards directly
+      // into their resting grid pose and render one static frame. p is pinned to 1 so
+      // the hover-to-project-link pill (gated on p > .86) still works on this grid.
+      resize();
+      p = 1;
+      const landed = Math.min(cards.length, cols * rows);
+      function layoutStatic() {
+        resize();
+        cards.forEach((c, i) => {
+          c.mesh.visible = i < landed;
+          if (i < landed) poseGrid(c, 1);
+        });
+        renderer.render(scene, camera);
+      }
+      layoutStatic();
+      for (const id of ["rb-hint", "rb-pager", "rb-cross", "rb-glow"]) {
+        const el = $(id);
+        if (el) el.style.display = "none";
+      }
+      $("rb-rule")!.style.transform = "scaleX(1)";
+
+      window.addEventListener("resize", layoutStatic);
+      stage.addEventListener("pointermove", pointerHandler);
+      $("rb-menu")?.addEventListener("click", menuHandler);
+      nameEl.addEventListener("click", nameClickHandler);
+
+      window.__ribbonHeroState = {
+        renderer,
+        frameId: 0,
+        scrollHandler: () => {},
+        resizeHandler: layoutStatic,
+        pointerHandler,
+        menuHandler,
+        nameClickHandler,
+      };
+      return;
+    }
+
+    window.addEventListener("scroll", readScroll, { passive: true });
+    window.addEventListener("resize", resize);
+    stage.addEventListener("pointermove", pointerHandler);
+    $("rb-menu")?.addEventListener("click", menuHandler);
+    nameEl.addEventListener("click", nameClickHandler);
+
+    readScroll();
+    resize();
+    buildPath();
+
+    window.__ribbonHeroState = {
+      renderer,
+      frameId: requestAnimationFrame(animate),
+      scrollHandler: readScroll,
+      resizeHandler: resize,
+      pointerHandler,
+      menuHandler,
+      nameClickHandler,
+    };
+  }
+
+  document.addEventListener("astro:page-load", init);
+  document.addEventListener("astro:before-swap", teardown);
+</script>
