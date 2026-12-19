@@ -23,7 +23,7 @@ There is no test suite or linter configured in this project.
 
 **Single-page site, component-per-section.** `src/pages/index.astro` assembles the entire
 homepage by importing and stacking section components from `src/components/` in order
-(Header, Hero, About, Skills, Projects, DesignGallery, ArtGallery, Resume, Contact,
+(Header, Showcase, Hero, About, Skills, Projects, DesignGallery, ArtGallery, Resume, Contact,
 Footer). Each section component owns its own `id` (e.g. `id="projects"`) that the nav bar
 scrolls to. There's a second real page, `src/pages/resume.astro`, which reuses
 `Header`/`Footer` and renders the full CV inline.
@@ -116,18 +116,12 @@ breaks assumptions that would otherwise be safe:
 - Elements that must survive navigation with their references and state intact (rather than
   being torn down and recreated like everything else) need `transition:persist` *and* an
   `id` so Astro can match the old node to the new one. `CommandPalette.astro`'s trigger
-  button and overlay, and `ThemeToggle.astro`'s button, use this, they're genuinely the same
-  UI on every page, re-querying/re-binding them on each transition isn't just unnecessary,
-  it's actively wrong (their open/closed or icon state would reset mid-navigation). Without
-  `transition:persist`, Astro's router replaces even byte-identical markup across
-  navigations by default, discovered the hard way: the command palette's cached element
-  references went stale after a single round trip until this was added.
-- A one-off exception: `data-theme` lives on `<html>`, which Astro's router replaces
-  wholesale with the incoming page's `<html>` element (the fetched document never ran its
-  own copy of the theme-detection script, since it was never loaded as a real page view).
-  `transition:persist` doesn't apply to attributes on `<html>` itself, so `Layout.astro`
-  carries the value across manually via the `astro:before-swap` event instead, see the
-  Theming section below.
+  button and overlay use this, they're genuinely the same UI on every page, re-querying/
+  re-binding them on each transition isn't just unnecessary, it's actively wrong (their
+  open/closed state would reset mid-navigation). Without `transition:persist`, Astro's
+  router replaces even byte-identical markup across navigations by default, discovered the
+  hard way: the command palette's cached element references went stale after a single round
+  trip until this was added.
 - A window-level listener (unlike per-element ones) must still only ever be attached once,
   since `window`/`document` persist across transitions even when the elements they act on
   don't. `ScrollEffects.astro`'s scroll listener (for parallax) guards itself with
@@ -161,44 +155,24 @@ links) is rendered as real, pre-built `<a>`/`<button>` elements at build time wi
 `data-keywords` attribute each; the search box just toggles their `display` based on a
 substring match, there's no client-side data structure or fuzzy-match library involved.
 
-**Light/dark theming is done entirely through CSS custom-property overrides, not Tailwind's
-`dark:` variant.** `<html data-theme="light"|"dark">` (set by an inline, `is:inline`,
-pre-paint script in `Layout.astro`, reading `localStorage` then falling back to
-`prefers-color-scheme`, flipped at runtime by `ThemeToggle.astro`) is the source of truth.
-`src/styles/global.css`'s `@theme` block defines the dark-mode (default) values for every
-color token, and a `:root[data-theme="light"]` block (plus a `@media (prefers-color-scheme:
-light)` fallback for the instant before the script runs) overrides them for light mode. The
-key trick: Tailwind v4 generates every utility (`bg-ink-900`, `text-white`,
-`border-white/10`, etc.) as a reference to its `--color-*` custom property rather than a
-baked-in hex value, so overriding `--color-white` for light mode alone flips every
-`text-white`/`bg-white`/`border-white/N` utility site-wide automatically, no component
-markup had to change for ~70 occurrences of those classes across the codebase. Two tokens
-are deliberately split from this scheme and documented inline in `global.css`:
-
-- `--color-ink-950` is reserved for text sitting on the fixed violet→cyan gradient CTAs
-  (which don't change color with the theme) and must never invert. Page/overlay
-  backgrounds use the separate `--color-surface` token instead (`bg-surface`), which does
-  invert, mixing these two up was an early mistake here: the Projects "All" filter
-  button's active state used to pair `bg-white` with `text-ink-950`, which produced a
-  near-black pill with near-black text once `white` started inverting; it was changed to
-  the same fixed gradient treatment as the CTAs instead.
-- `ArtGallery.astro`'s hover-overlay title/caption text uses literal hex colors
-  (`text-[#f5f5fa]`), not the `text-white`/`text-ink-400` tokens, because that overlay is a
-  darkening scrim over a photo and is intentionally dark in both themes. If it used the
-  invertible tokens, light mode would flip the text to near-black while the scrim stayed
-  dark, making it unreadable. `DesignGallery.astro` sidesteps this entirely, its caption
-  sits below the image on the card's own background rather than overlaid on the photo, so
-  it uses the normal theme-aware tokens like everything else.
-
-`--color-violet-glow` / `--color-cyan-glow` (and anything using `.gradient-text`) are fixed
-*across the light/dark themes*, but not fixed absolutely, see the next section:
-`BackgroundCycler.astro` repoints them at runtime to match the rotating background.
+**The site is dark-themed only, there is no light mode or toggle.** An earlier version
+supported both via `<html data-theme="light"|"dark">` and a `ThemeToggle.astro` button;
+that was deliberately removed (it made the site feel slower/heavier on mobile along with
+other work in the same pass), along with every `:root[data-theme="light"]` /
+`@media (prefers-color-scheme: light)` CSS override and the pre-paint theme-detection
+script in `Layout.astro`. `src/styles/global.css`'s `@theme` block now defines the single,
+permanent value for every color token. Tailwind v4 still generates every utility
+(`bg-ink-900`, `text-white`, `border-white/10`, etc.) as a reference to its `--color-*`
+custom property rather than a baked-in hex value, that's what lets `BackgroundCycler.astro`
+(below) repaint the accent colors site-wide without touching component markup, it's just no
+longer also doing double duty for a light palette. `--color-ink-950` remains split from
+`--color-surface` as two separate tokens (`ink-950` for text on the fixed violet→cyan
+gradient CTAs, `surface` for page/overlay backgrounds), that split predates the light-mode
+removal and isn't about theming, don't collapse them into one token.
 
 **`BackgroundCycler.astro` (mounted once in `Layout.astro`, `transition:persist`) rotates a
 full-viewport fixed background through `src/data/backgrounds.ts`'s 5 scenes every 10s, and
-reassigns the site's entire accent gradient to match whichever scene is showing.** This
-reuses the exact same "redefine the CSS custom property, not the component markup" trick
-the light/dark theme uses:
+reassigns the site's entire accent gradient to match whichever scene is showing.**
 
 - `--accent-a` / `--accent-b` are the two gradient stops, defaulting to the original
   violet/cyan brand pair. `--color-violet-glow`, `--color-cyan-glow`, **and Tailwind's own
@@ -211,21 +185,14 @@ the light/dark theme uses:
   and `.gradient-text` all repaint on every background change with zero markup edits.
   `BackgroundCycler`'s script sets `--accent-a`/`--accent-b` via `root.style.setProperty(...)`
   (inline style, so it wins over the `@theme` defaults) in lockstep with the image crossfade.
-- The rotation and accent-matching run in **both themes**, the interval and the
-  `applyAccent`/`showLayer` logic in the script have no theme branching at all, they just
-  always run. The only theme-dependent piece is the scrim (next bullet), which is pure CSS.
 - `.bg-cycler-scrim` sits between the photos and the page content so every existing
   `.glass` card, and any text that sits directly on the background with no card behind it
   (Hero's heading/paragraph, a section's eyebrow label and `<h2>`), stays legible. It's a
-  `:root[data-theme="light"]` override pair, not a single fixed color: dark mode's scrim is
-  `rgba(7,7,11,...)` because dark mode's un-carded text is light-colored, light mode's is
-  `rgba(248,247,251,...)` (the same value as `--color-surface`) because light mode's
-  un-carded text is dark-colored. Using the same dark scrim in both themes would put
-  light-mode's dark text on an equally-dark backdrop in exactly those un-carded spots,
-  illegible. The opacity stops (~0.62 to 0.9) are deliberately low enough that the photo
-  reads as a real, fairly visible background rather than a barely-there tint, tuned by
-  checking Hero's un-carded heading/paragraph text against several scenes in both themes
-  before settling on these values, don't lower them further without rechecking that.
+  single fixed `rgba(7,7,11,...)` gradient (no longer theme-conditional, see above). The
+  opacity stops (~0.62 to 0.84) are deliberately low enough that the photo reads as a real,
+  fairly visible background rather than a barely-there tint, tuned by checking Hero's
+  un-carded heading/paragraph text against several scenes before settling on these values,
+  don't lower them further without rechecking that.
 - Like the two gallery lightboxes, this component's script uses `define:vars` (to receive
   the pre-resolved image URLs from `getImage()`), which Astro's router re-executes on every
   transition; the whole thing is guarded behind `window.__bgCyclerInitialized` for the same
@@ -271,6 +238,36 @@ matter if you touch it:
 - `prefers-reduced-motion` stops the idle auto-rotation (velocity decays to zero and stays
   there) but still allows drag, same philosophy as the rest of the site: kill ambient motion,
   keep motion the user directly asked for.
+
+**`Showcase.astro` (rendered in `index.astro` before `Hero`, homepage only) is a plain,
+scroll-in strip of this portfolio's own project screenshots.** It replaced an earlier
+three.js scroll-jacked "ribbon" version that spiraled the same screenshots through 3D space,
+that version was removed for being too slow on mobile (full WebGL scene, 8 textured meshes
+with per-vertex curve bending re-rendered every frame). `Showcase.astro` deliberately adds
+zero new JavaScript, it's markup and CSS only, reusing `ScrollEffects.astro`'s existing
+`[data-reveal]`/`[data-tilt]`/`[data-parallax]` attributes the same way `Projects.astro` and
+`DesignGallery.astro` already do. A few things matter if you touch it:
+
+- Card images live in `src/assets/showcase/*.jpg` and **do** go through `astro:assets`
+  (`<Image>`, responsive `widths`, webp), unlike the deleted ribbon version's raw
+  `public/` files, there's no WebGL texture here that would have required a plain URL.
+  `src/data/showcase.ts` maps each card to a project slug, title, and filename; the
+  component glob-matches by filename against the assets folder and throws a build error on
+  a mismatch, the same convention `art.ts`/`design.ts` already use.
+  `house-price-prediction.jpg` is a generated placeholder (`scripts/gen-showcase-placeholder.mjs`,
+  rasterized with `sharp`) since that project has no live demo to screenshot; the other 7 are
+  real screenshots of this portfolio's own live project URLs.
+- The strip is a horizontally-scrolling flex row (`overflow-x-auto`, `snap-x`), not a
+  scroll-jacked 900vh track, it sits in normal document flow at roughly one viewport of
+  height. Each card is a plain `<a href={`${BASE}#${slug}`}>`, no hover-triggered JS pill,
+  the title is always visible below the thumbnail (same reasoning `DesignGallery.astro`
+  gives for its own always-visible caption: works on touch devices without requiring hover).
+  The native scrollbar is hidden via `scrollbar-width: none` / `::-webkit-scrollbar { display:
+  none }`, scrolling still works by touch/trackpad/drag, there's just no visible track.
+- Because it has no client script of its own, it needs none of the teardown/rebuild
+  machinery `Hero3D.astro` and the deleted ribbon component required for Astro view
+  transitions, `[data-reveal]`/`[data-tilt]`/`[data-parallax]` already handle re-binding
+  correctly per `astro:page-load` as part of `ScrollEffects.astro`.
 
 **Contact form posts directly to Formspree** (no backend in this repo). The endpoint is a
 hardcoded constant `FORMSPREE_ENDPOINT` in `Contact.astro`; the submit handler does a

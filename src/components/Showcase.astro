@@ -1,0 +1,70 @@
+---
+import { Image } from "astro:assets";
+import { showcaseCards } from "../data/showcase";
+
+const BASE = import.meta.env.BASE_URL;
+
+const imageModules = import.meta.glob<{ default: ImageMetadata }>(
+  "/src/assets/showcase/*.{webp,png,jpg,jpeg}",
+  { eager: true }
+);
+
+const cards = showcaseCards.map((card) => {
+  const mod = imageModules[`/src/assets/showcase/${card.file}`];
+  if (!mod) throw new Error(`Missing showcase asset for ${card.slug}: ${card.file}`);
+  return { ...card, image: mod.default };
+});
+---
+
+<section class="relative px-6 py-16 overflow-hidden">
+  <div data-parallax="0.05" class="absolute -top-20 left-1/4 w-[30rem] h-[30rem] rounded-full bg-violet-glow/10 blur-[120px]"></div>
+
+  <div class="relative mx-auto max-w-6xl">
+    <p data-reveal class="font-display text-sm tracking-[0.3em] uppercase text-cyan-glow mb-4">
+      Selected Work
+    </p>
+    <h2 data-reveal style="--reveal-delay: 60ms" class="font-display text-3xl sm:text-4xl font-semibold tracking-tight mb-3 max-w-xl">
+      Real projects, shipped and live
+    </h2>
+    <p data-reveal style="--reveal-delay: 120ms" class="text-ink-200 max-w-2xl mb-10">
+      Eight machine learning systems and full-stack products, each built end-to-end and
+      deployed. Tap a card to jump straight to it below.
+    </p>
+
+    <div class="showcase-track flex gap-5 overflow-x-auto pb-4 -mx-6 px-6 snap-x snap-proximity">
+      {cards.map((card, i) => (
+        <a
+          href={`${BASE}#${card.slug}`}
+          data-tilt
+          data-reveal
+          style={`--reveal-delay: ${Math.min(i, 4) * 80}ms`}
+          class="snap-start shrink-0 w-[260px] sm:w-[300px] rounded-xl overflow-hidden border border-white/10 glass group transition-[border-color,box-shadow] duration-300 hover:border-white/25 hover:shadow-[0_12px_40px_-12px_var(--accent-a)]"
+        >
+          <div class="overflow-hidden aspect-video">
+            <Image
+              src={card.image}
+              alt={card.title}
+              widths={[320, 480, 600]}
+              sizes="(min-width: 640px) 300px, 260px"
+              format="webp"
+              loading={i < 2 ? "eager" : "lazy"}
+              decoding="async"
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+          </div>
+          <p class="p-3 text-sm font-medium text-ink-100 truncate">{card.title}</p>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .showcase-track {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .showcase-track::-webkit-scrollbar {
+    display: none;
+  }
+</style>
