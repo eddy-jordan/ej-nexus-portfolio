@@ -54,9 +54,9 @@ const lightboxData = gallery.map(({ title, medium, description, fullSrc }) => ({
             decoding="async"
             class="w-full h-auto group-hover:scale-105 transition-transform duration-300"
           />
-          {/* Literal colors, not the theme-aware ink-N / white tokens: this scrim sits
-              over a photo and is intentionally dark in both themes, so its text must
-              stay a fixed light color to keep reading against it. */}
+          {/* Literal colors, not the ink-N / white tokens: this scrim sits over a photo
+              and is intentionally dark, so its text must stay a fixed light color to
+              keep reading against it. */}
           <div class="absolute inset-0 bg-gradient-to-t from-ink-950/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
             <div class="text-left">
               <p class="font-display font-semibold text-[#f5f5fa] text-sm">{art.title}</p>

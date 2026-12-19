@@ -76,9 +76,9 @@ const scenes = await Promise.all(
     transition: opacity 1.5s ease;
   }
 
-  /* Dark-theme scrim: strong enough that dark-mode's light body text, which sits
-     directly on this background in places like Hero (not wrapped in a .glass card),
-     stays readable over the photo underneath. */
+  /* Strong enough that the light body text, which sits directly on this background in
+     places like Hero (not wrapped in a .glass card), stays readable over the photo
+     underneath. */
   .bg-cycler-scrim {
     position: absolute;
     inset: 0;
@@ -88,30 +88,6 @@ const scenes = await Promise.all(
       rgba(7, 7, 11, 0.74) 40%,
       rgba(7, 7, 11, 0.84)
     );
-  }
-
-  /* Light theme flips body text to dark, so the scrim has to flip too, same photo,
-     same mood, but washed toward the light surface color instead of toward black, or
-     light-mode's dark text would sit on an equally-dark backdrop in those same
-     un-carded spots. */
-  :root[data-theme="light"] .bg-cycler-scrim {
-    background: linear-gradient(
-      to bottom,
-      rgba(248, 247, 251, 0.74),
-      rgba(248, 247, 251, 0.84) 40%,
-      rgba(248, 247, 251, 0.9)
-    );
-  }
-
-  @media (prefers-color-scheme: light) {
-    :root:not([data-theme]) .bg-cycler-scrim {
-      background: linear-gradient(
-        to bottom,
-        rgba(248, 247, 251, 0.74),
-        rgba(248, 247, 251, 0.84) 40%,
-        rgba(248, 247, 251, 0.9)
-      );
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
